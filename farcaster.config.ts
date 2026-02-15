@@ -29,8 +29,7 @@ export const farcasterConfig = {
     heroImageUrl: `${ROOT_URL}/blue-hero.png`,
     tagline: "Dare to be Onchain?",
     ogTitle: "BareIt - Truth or Dare",
-    ogDescription: "Are you brave enough? Join the chaos on BareIt. Complete dares and spill truths to climb the leaderboard.",
+    ogDescription: "Are you brave enough? Complete dares and spill truths onchain.",
     ogImageUrl: `${ROOT_URL}/blue-hero.png`,
   },
 } as const;
-
