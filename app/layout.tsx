@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
         version: farcasterConfig.miniapp.version,
         imageUrl: farcasterConfig.miniapp.heroImageUrl,
         button: {
-          title: `Join the ${farcasterConfig.miniapp.name} Waitlist`,
+          title: `Join ${farcasterConfig.miniapp.name} to play Truth or Dare onchain`,
           action: {
             name: `Launch ${farcasterConfig.miniapp.name}`,
             type: "launch_frame",
