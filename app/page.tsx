@@ -11,18 +11,64 @@ import {
   ChallengeDifficulty,
   Challenge
 } from "@/app/lib/queries"
-import { Flame, Skull, Baby, Swords, User, Shuffle, X } from "lucide-react"
+import { X } from "lucide-react"
 
 interface AuthResponse {
   success: boolean;
   user?: {
-    fid: number; // FID is the unique identifier for the user
+    fid: number;
     issuedAt?: number;
     expiresAt?: number;
   };
-  message?: string; // Error messages come as 'message' not 'error'
+  message?: string;
 }
 
+// Floating background emojis for fun vibe
+function FloatingEmojis() {
+  const emojis = ['🔥', '💀', '🎲', '⚡', '🌪️', '🎰', '🤪', '💣'];
+  return (
+    <div className="floating-emojis" aria-hidden="true">
+      {emojis.map((emoji, i) => (
+        <span
+          key={i}
+          className="floating-emoji"
+          style={{
+            left: `${8 + (i * 12)}%`,
+            top: `${5 + (i * 11) % 80}%`,
+            animationDelay: `${i * 0.5}s`,
+            animationDuration: `${3 + (i % 3)}s`,
+          }}
+        >
+          {emoji}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// Category configs
+const CATEGORY_MAP: Record<ChallengeCategory, { emoji: string; label: string; activeClass: string }> = {
+  DEGEN: { emoji: '🎰', label: 'Degen', activeClass: 'active-degen' },
+  BUILDER: { emoji: '💻', label: 'Builder', activeClass: 'active-builder' },
+  SOCIAL: { emoji: '📢', label: 'Social', activeClass: 'active-social' },
+  CHAOS: { emoji: '🌪️', label: 'Chaos', activeClass: 'active-chaos' },
+};
+
+// Difficulty configs
+const DIFFICULTY_MAP: Record<ChallengeDifficulty, { emoji: string; label: string; activeClass: string }> = {
+  EASY: { emoji: '😇', label: 'Chill', activeClass: 'active-easy' },
+  MEDIUM: { emoji: '🔥', label: 'Spicy', activeClass: 'active-medium' },
+  HARD: { emoji: '💀', label: 'Unhinged', activeClass: 'active-hard' },
+};
+
+// Fun loading messages
+const LOADING_MESSAGES = [
+  "Summoning chaos... 🌀",
+  "Shuffling the deck of doom... 🃏",
+  "Loading embarrassment... 😬",
+  "Consulting the chaos gods... 🔮",
+  "Preparing maximum cringe... 😅",
+];
 
 export default function Home() {
   const { context, isReady } = useMiniApp();
@@ -38,6 +84,7 @@ export default function Home() {
   const [difficulty, setDifficulty] = useState<ChallengeDifficulty>('MEDIUM')
   const [currentChallenge, setCurrentChallenge] = useState<Challenge | null>(null);
   const [isLoadingGame, setIsLoadingGame] = useState(false)
+  const [loadingMsg, setLoadingMsg] = useState(LOADING_MESSAGES[0])
 
   // --- EFFECT: FARCASTER AUTH ---
   useEffect(() => {
@@ -47,7 +94,7 @@ export default function Home() {
         const data = await response.json()
         setAuthData(data)
       } catch (err) {
-        setAuthError(err as Error) // _authError prefix suppresses unused-var lint
+        setAuthError(err as Error)
       } finally {
         setIsAuthLoading(false)
       }
@@ -58,7 +105,16 @@ export default function Home() {
     }
   }, [isReady])
 
-  // --- ACTION GAME: START GAME ---
+  // --- EFFECT: LOADING MESSAGE CYCLE ---
+  useEffect(() => {
+    if (!isLoadingGame) return
+    const interval = setInterval(() => {
+      setLoadingMsg(LOADING_MESSAGES[Math.floor(Math.random() * LOADING_MESSAGES.length)])
+    }, 1200)
+    return () => clearInterval(interval)
+  }, [isLoadingGame])
+
+  // --- ACTION: START GAME ---
   const handleStartGame = async () => {
     if (!authData?.success) {
       alert("Wait a moment, verifying your Farcaster account!")
@@ -86,45 +142,87 @@ export default function Home() {
     sdk.actions.close()
   }
 
-  // --- RENDER 1: LOADING SCREEN ---
+  const username = context?.user?.username || "degen";
+
+  // ========================================
+  // RENDER 1: LOADING SCREEN
+  // ========================================
   if (isAuthLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-black text-white">
-        <div className="flex flex-col items-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-500 mb-4"></div>
-          <p className="text-blue-500 font-bold animate-pulse">Verifying Farcaster Identity...</p>
+      <main className="bareit-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        <FloatingEmojis />
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 10 }}>
+          {/* Bouncing emoji trio */}
+          <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
+            {['🔥', '🎲', '🤪'].map((emoji, i) => (
+              <span
+                key={i}
+                className="loading-emoji"
+                style={{ animationDelay: `${i * 0.2}s` }}
+              >
+                {emoji}
+              </span>
+            ))}
+          </div>
+          <p className="bareit-gradient-text" style={{ fontSize: '1.1rem' }}>
+            Getting ready for chaos...
+          </p>
+          <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.35)', marginTop: '8px' }}>
+            verifying your farcaster identity 🔐
+          </p>
         </div>
       </main>
     )
   }
 
-  // --- RENDER 2: CHALLENGE CARD ---
+  // ========================================
+  // RENDER 2: CHALLENGE CARD
+  // ========================================
   if (currentChallenge) {
+    const isT = currentChallenge.type === 'TRUTH';
+    const cardClass = isT ? 'truth-card' : 'dare-card';
+    const headerClass = isT ? 'truth-header' : 'dare-header';
+    const actionClass = isT ? 'truth-action' : 'dare-action';
+
     return (
-      <main className="flex flex-col items-center justify-center min-h-screen bg-black text-white p-6">
-        <div className="w-full max-w-sm bg-gray-900 border-2 border-blue-500 rounded-3xl p-6 relative overflow-hidden shadow-[0_0_40px_rgba(59,130,246,0.3)]">
-          <div className="absolute top-0 left-0 w-full bg-blue-600 text-center py-2 font-bold tracking-widest text-sm">
+      <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative', overflow: 'hidden' }}>
+        <FloatingEmojis />
+
+        <div className={`challenge-card ${cardClass}`} style={{ zIndex: 10 }}>
+          {/* Header ribbon */}
+          <div className={`challenge-header ${headerClass}`}>
+            <span style={{ fontSize: '1.1rem' }}>{isT ? '🗣️' : '⚡'}</span>
             {currentChallenge.type} TIME
+            <span style={{ fontSize: '1.1rem' }}>{isT ? '🗣️' : '⚡'}</span>
           </div>
 
-          <div className="mt-10 mb-8 text-center">
-            <span className="inline-block px-3 py-1 bg-gray-800 text-gray-300 rounded-full text-xs font-semibold mb-4">
-              {currentChallenge.category} • {currentChallenge.difficulty}
+          {/* Tag */}
+          <div style={{ marginTop: '48px', marginBottom: '24px', textAlign: 'center' }}>
+            <span className="challenge-tag">
+              {CATEGORY_MAP[currentChallenge.category]?.emoji} {currentChallenge.category}
+              <span style={{ color: 'rgba(255,255,255,0.3)' }}>•</span>
+              {DIFFICULTY_MAP[currentChallenge.difficulty]?.emoji} {currentChallenge.difficulty}
             </span>
-            <h2 className="text-2xl font-bold leading-snug">
+          </div>
+
+          {/* Challenge content */}
+          <div style={{ marginBottom: '32px' }}>
+            <h2 className="challenge-content">
               &ldquo;{currentChallenge.content}&rdquo;
             </h2>
           </div>
 
-          <div className="space-y-3">
-            <button className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl transition-all">
-              {currentChallenge.type === 'TRUTH' ? 'Spill The Truth ✍️' : 'Do The Action ⚡'}
+          {/* Action buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <button className={`btn-action ${actionClass}`}>
+              {isT ? '✍️ Spill The Truth' : '⚡ Do The Dare'}
             </button>
             <button
               onClick={() => setCurrentChallenge(null)}
-              className="w-full py-3 bg-transparent border border-gray-600 text-gray-400 hover:text-white font-semibold rounded-xl transition-all"
+              className="btn-secondary"
             >
-              Run Away (Coward) 🐔
+              <span className="wiggle" style={{ display: 'inline-block' }}>🐔</span>
+              Run Away (Coward)
             </button>
           </div>
         </div>
@@ -132,96 +230,123 @@ export default function Home() {
     );
   }
 
-  // --- RENDER 3: LOBBY UI ---
+  // ========================================
+  // RENDER 3: LOBBY UI — THE MAIN EVENT 🎉
+  // ========================================
   return (
-    <main className="flex flex-col min-h-screen bg-black text-white p-6 pb-24 relative">
-      <button onClick={handleClose} className="absolute top-4 right-4 text-gray-500 hover:text-white transition-colors">
-        <X size={24} />
+    <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingBottom: '112px', position: 'relative', overflow: 'hidden' }}>
+      <FloatingEmojis />
+
+      {/* Close button */}
+      <button onClick={handleClose} className="btn-close">
+        <X size={18} />
       </button>
 
-      <div className="text-center mt-8 mb-10">
-        <h1 className="text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600 mb-2">
-          {farcasterConfig.miniapp.name}
-        </h1>
-        <p className="text-gray-400 text-sm mt-2">
-          Sup, <span className="text-blue-400 font-bold">@{context?.user?.username || "degen"}</span>.
-          <br />Ready for the chaos?
+      {/* ===== HEADER ===== */}
+      <div className="slide-up" style={{ textAlign: 'center', marginTop: '24px', marginBottom: '32px', zIndex: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
+          <h1 className="bareit-title">
+            {farcasterConfig.miniapp.name}
+          </h1>
+          <span className="wiggle" style={{ fontSize: '2.2rem', display: 'inline-block' }}>🎲</span>
+        </div>
+        <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.875rem' }}>
+          Yo, <span className="username-highlight">@{username}</span>!{' '}
+          <span className="wave-hand">👋</span>
         </p>
+        <p className="subtitle-muted">pick your chaos below 👇</p>
       </div>
 
-      <div className="flex-1 w-full max-w-sm mx-auto space-y-8">
+      {/* ===== CONTENT ===== */}
+      <div style={{ flex: 1, width: '100%', maxWidth: '380px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '24px', zIndex: 10 }}>
 
-        {/* Select Mode */}
-        <section>
-          <h3 className="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wider">1. Choose Your Vibe</h3>
-          <div className="grid grid-cols-2 gap-3">
+        {/* ===== MODE SELECTION ===== */}
+        <section className="slide-up-1">
+          <h3 className="section-title">
+            <span style={{ fontSize: '0.85rem' }}>1️⃣</span> Choose Your Vibe
+          </h3>
+          <div className="grid-2">
+            {/* Self-Roast */}
             <button
               onClick={() => setMode('SOLO')}
-              className={`flex flex-col items-center justify-center py-4 rounded-2xl border-2 transition-all ${mode === 'SOLO' ? 'border-blue-500 bg-blue-500/10 text-blue-400' : 'border-gray-800 bg-gray-900 text-gray-400'}`}
+              className={`mode-card ${mode === 'SOLO' ? 'active-solo' : ''}`}
             >
-              <User size={24} className="mb-2" />
-              <span className="font-bold">Self-Roast</span>
+              <span className={`mode-emoji ${mode === 'SOLO' ? 'wiggle' : ''}`}>🪞</span>
+              <span className="mode-label">Self-Roast</span>
+              <span className="mode-sublabel">expose yourself lol</span>
             </button>
+
+            {/* Chaos Dealer */}
             <button
               onClick={() => setMode('SOCIAL')}
-              className={`flex flex-col items-center justify-center py-4 rounded-2xl border-2 transition-all ${mode === 'SOCIAL' ? 'border-purple-500 bg-purple-500/10 text-purple-400' : 'border-gray-800 bg-gray-900 text-gray-400'}`}
+              className={`mode-card ${mode === 'SOCIAL' ? 'active-social' : ''}`}
             >
-              <Swords size={24} className="mb-2" />
-              <span className="font-bold">Chaos Dealer</span>
+              <span className={`mode-emoji ${mode === 'SOCIAL' ? 'wiggle' : ''}`}>⚔️</span>
+              <span className="mode-label">Chaos Dealer</span>
+              <span className="mode-sublabel">destroy your friends</span>
             </button>
           </div>
         </section>
 
-        {/* Select Category */}
-        <section>
-          <h3 className="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wider">2. Pick Your Poison</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategory(cat)}
-                className={`py-3 rounded-xl border font-bold text-sm transition-all ${category === cat ? 'border-white bg-white text-black' : 'border-gray-800 bg-gray-900 text-gray-400 hover:border-gray-600'}`}
-              >
-                {cat === 'DEGEN' && '🎰 Degen'}
-                {cat === 'BUILDER' && '💻 Builder'}
-                {cat === 'SOCIAL' && '📢 Social'}
-                {cat === 'CHAOS' && '🌪️ Chaos'}
-              </button>
-            ))}
+        {/* ===== CATEGORY SELECTION ===== */}
+        <section className="slide-up-2">
+          <h3 className="section-title">
+            <span style={{ fontSize: '0.85rem' }}>2️⃣</span> Pick Your Poison
+          </h3>
+          <div className="grid-4">
+            {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
+              const cfg = CATEGORY_MAP[cat];
+              const isActive = category === cat;
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setCategory(cat)}
+                  className={`cat-pill ${isActive ? cfg.activeClass : ''}`}
+                >
+                  <span className={`cat-emoji ${isActive ? 'emoji-bounce' : ''}`}>{cfg.emoji}</span>
+                  <span className="cat-label">{cfg.label}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
 
-        {/* Select Difficulty */}
-        <section>
-          <h3 className="text-sm font-bold text-gray-500 mb-3 uppercase tracking-wider">3. How Brave Are You?</h3>
-          <div className="flex bg-gray-900 rounded-xl p-1 border border-gray-800">
-            {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => (
-              <button
-                key={diff}
-                onClick={() => setDifficulty(diff)}
-                className={`flex-1 flex justify-center items-center py-2 rounded-lg text-sm font-bold transition-all ${difficulty === diff ? 'bg-gray-700 text-white shadow-md' : 'text-gray-500'}`}
-              >
-                {diff === 'EASY' && <Baby size={16} className="mr-1" />}
-                {diff === 'MEDIUM' && <Flame size={16} className="mr-1" />}
-                {diff === 'HARD' && <Skull size={16} className="mr-1" />}
-              </button>
-            ))}
+        {/* ===== DIFFICULTY SELECTION ===== */}
+        <section className="slide-up-3">
+          <h3 className="section-title">
+            <span style={{ fontSize: '0.85rem' }}>3️⃣</span> How Brave Are You?
+          </h3>
+          <div className="grid-3">
+            {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
+              const cfg = DIFFICULTY_MAP[diff];
+              const isActive = difficulty === diff;
+              return (
+                <button
+                  key={diff}
+                  onClick={() => setDifficulty(diff)}
+                  className={`diff-card ${isActive ? cfg.activeClass : ''}`}
+                >
+                  <span className={`diff-emoji ${isActive ? 'emoji-bounce' : ''}`}>{cfg.emoji}</span>
+                  <span className="diff-label">{cfg.label}</span>
+                </button>
+              );
+            })}
           </div>
         </section>
-
       </div>
 
-      <div className="fixed bottom-0 left-0 w-full p-6 bg-gradient-to-t from-black via-black to-transparent">
+      {/* ===== CTA BUTTON ===== */}
+      <div className="bottom-bar">
         <button
           onClick={handleStartGame}
           disabled={isLoadingGame}
-          className="w-full max-w-sm mx-auto flex items-center justify-center py-4 bg-white text-black rounded-2xl font-extrabold text-lg shadow-[0_0_20px_rgba(255,255,255,0.3)] hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
+          className="btn-cta"
         >
           {isLoadingGame ? (
-            <span className="animate-pulse">Loading API...</span>
+            <span className="loading-text" style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>{loadingMsg}</span>
           ) : (
             <>
-              <Shuffle size={20} className="mr-2" /> LET&apos;S F*CKING GO
+              <span style={{ fontSize: '1.3rem' }}>🚀</span> LET&apos;S F*CKING GO
             </>
           )}
         </button>
