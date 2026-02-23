@@ -30,7 +30,7 @@ export default function Home() {
   // --- AUTH STATES ---
   const [authData, setAuthData] = useState<AuthResponse | null>(null)
   const [isAuthLoading, setIsAuthLoading] = useState(true)
-  const [authError, setAuthError] = useState<Error | null>(null)
+  const [_authError, setAuthError] = useState<Error | null>(null)
 
   // --- GAMES STATE ---
   const [mode, setMode] = useState<ChallengeMode>('SOLO')
@@ -47,7 +47,7 @@ export default function Home() {
         const data = await response.json()
         setAuthData(data)
       } catch (err) {
-        setAuthError(err as Error)
+        setAuthError(err as Error) // _authError prefix suppresses unused-var lint
       } finally {
         setIsAuthLoading(false)
       }
@@ -112,7 +112,7 @@ export default function Home() {
               {currentChallenge.category} • {currentChallenge.difficulty}
             </span>
             <h2 className="text-2xl font-bold leading-snug">
-              "{currentChallenge.content}"
+              &ldquo;{currentChallenge.content}&rdquo;
             </h2>
           </div>
 
@@ -221,7 +221,7 @@ export default function Home() {
             <span className="animate-pulse">Loading API...</span>
           ) : (
             <>
-              <Shuffle size={20} className="mr-2" /> LET'S F*CKING GO
+              <Shuffle size={20} className="mr-2" /> LET&apos;S F*CKING GO
             </>
           )}
         </button>
