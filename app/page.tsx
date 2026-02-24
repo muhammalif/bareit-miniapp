@@ -423,7 +423,7 @@ export default function Home() {
           {isLoadingGame ? (
             <span className="loading-text" style={{ animation: 'pulse 1.5s ease-in-out infinite' }}>{loadingMsg}</span>
           ) : (
-            <><span style={{ fontSize: '1.3rem', marginRight: '8px' }}>🚀</span> LET'S F*CKING GO</>
+            <><span style={{ fontSize: '1.3rem', marginRight: '8px' }}>🚀</span> LET&apos;S F*CKING GO</>
           )}
         </button>
       </div>
