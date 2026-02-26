@@ -47,3 +47,39 @@ export async function fetchRandomChallenge(
     const randomIndex = Math.floor(Math.random() * data.length)
     return data[randomIndex] as Challenge
 }
+
+/**
+ * Fetch user profile by FID
+ */
+export async function fetchUserProfile(fid: number): Promise<{ xp: number; games_played: number } | null> {
+    const { data, error } = await supabase
+        .from('users')
+        .select('xp, games_played')
+        .eq('fid', fid)
+        .single()
+
+    if (error) {
+        console.warn('User profile not found, returning defaults')
+        return { xp: 0, games_played: 0 }
+    }
+
+    return data as { xp: number; games_played: number }
+}
+
+/**
+ * Fetch global leaderboard — top players by XP
+ */
+export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; username: string; xp: number; avatar_url?: string }[]> {
+    const { data, error } = await supabase
+        .from('users')
+        .select('fid, username, xp, avatar_url')
+        .order('xp', { ascending: false })
+        .limit(limit)
+
+    if (error) {
+        console.warn('Leaderboard query failed, returning empty')
+        return []
+    }
+
+    return (data || []) as { fid: number; username: string; xp: number; avatar_url?: string }[]
+}
