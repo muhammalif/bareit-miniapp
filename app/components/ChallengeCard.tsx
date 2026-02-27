@@ -1,5 +1,5 @@
 import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
-import { FloatingEmojis } from "./FloatingEmojis";
+
 import type { GameState } from "@/app/hooks/useGame";
 
 interface Props {
@@ -31,7 +31,7 @@ export function ChallengeCard({ game }: Props) {
             className="bareit-bg"
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative', overflow: 'hidden' }}
         >
-            <FloatingEmojis />
+
 
             <div className={`challenge-card ${cardClass}`} style={{ zIndex: 10, width: '100%', maxWidth: '380px' }}>
 

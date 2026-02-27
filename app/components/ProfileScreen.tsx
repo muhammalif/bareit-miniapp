@@ -1,4 +1,4 @@
-import { FloatingEmojis } from "./FloatingEmojis";
+
 import type { ProfileState } from "@/app/hooks/useProfile";
 
 interface Props {
@@ -10,7 +10,7 @@ export function ProfileScreen({ profile }: Props) {
 
     return (
         <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-            <FloatingEmojis />
+
 
             {/* PAGE HEADER */}
             <div className="slide-up" style={{ textAlign: 'center', marginTop: '24px', marginBottom: '24px', zIndex: 10 }}>

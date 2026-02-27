@@ -1,9 +1,9 @@
-import { FloatingEmojis } from "./FloatingEmojis";
+
 
 export function ChaosScreen() {
     return (
         <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-            <FloatingEmojis />
+
 
             <div className="slide-up" style={{ textAlign: 'center', zIndex: 10, maxWidth: '320px' }}>
                 <span style={{ fontSize: '4rem', display: 'block', marginBottom: '20px', animation: 'wiggle 2s ease-in-out infinite' }}>⚔️</span>

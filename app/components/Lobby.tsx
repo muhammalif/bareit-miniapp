@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { farcasterConfig } from "../../farcaster.config";
 import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
-import { FloatingEmojis } from "./FloatingEmojis";
+
 import type { GameState } from "@/app/hooks/useGame";
 
 interface Props {
@@ -23,7 +23,7 @@ export function Lobby({ game }: Props) {
 
     return (
         <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
-            <FloatingEmojis />
+
 
             <button onClick={handleClose} className="btn-close" style={{ position: 'absolute', top: '16px', right: '16px', zIndex: 50 }}>
                 <X size={18} />

@@ -1,4 +1,4 @@
-import { FloatingEmojis } from "./FloatingEmojis";
+
 
 export function LoadingScreen() {
     return (
@@ -6,7 +6,7 @@ export function LoadingScreen() {
             className="bareit-bg"
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}
         >
-            <FloatingEmojis />
+
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', zIndex: 10 }}>
                 <div style={{ display: 'flex', gap: '16px', marginBottom: '24px' }}>
                     {['🔥', '🎲', '🤪'].map((emoji, i) => (
