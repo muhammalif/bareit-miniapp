@@ -172,7 +172,7 @@
 .nav-header-inner {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   padding: 12px 20px;
   padding-top: max(12px, env(safe-area-inset-top));
 }
@@ -181,6 +181,29 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.nav-theme-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.nav-theme-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFD93D;
+}
+
+.nav-theme-btn:active {
+  transform: scale(0.9);
 }
 
 /* ======= LAYOUT CLASSES ======= */
