@@ -8,6 +8,7 @@ import { PlayScreen } from "./components/PlayScreen";
 import { ProfileScreen } from "./components/ProfileScreen";
 import { ChaosScreen } from "./components/ChaosScreen";
 import { BottomTabs } from "./components/BottomTabs";
+import { NavHeader } from "./components/NavHeader";
 import type { TabId } from "./lib/types";
 
 export default function Home() {
@@ -19,6 +20,7 @@ export default function Home() {
 
   return (
     <>
+      <NavHeader />
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
       {activeTab === "chaos" && <ChaosScreen />}

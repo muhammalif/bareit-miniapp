@@ -9,7 +9,7 @@ export function ProfileScreen({ profile }: Props) {
     const { userProfile, leaderboard, isLoading } = profile;
 
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingTop: '68px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
 
             {/* PAGE HEADER */}

@@ -2,7 +2,7 @@
 
 export function ChaosScreen() {
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', paddingTop: '68px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
 
             <div className="slide-up" style={{ textAlign: 'center', zIndex: 10, maxWidth: '320px' }}>

@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { farcasterConfig } from "../../farcaster.config";
+
 import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 
@@ -22,7 +22,7 @@ export function Lobby({ game }: Props) {
     } = game;
 
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingTop: '68px', paddingBottom: '112px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
 
 
             <button onClick={handleClose} className="btn-close" style={{ position: 'absolute', top: '16px', right: '16px', zIndex: 50 }}>
@@ -30,11 +30,7 @@ export function Lobby({ game }: Props) {
             </button>
 
             {/* HEADER */}
-            <div className="slide-up" style={{ textAlign: 'center', marginTop: '24px', marginBottom: '32px', zIndex: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px', marginBottom: '8px' }}>
-                    <h1 className="bareit-title">{farcasterConfig.miniapp.name}</h1>
-                    <span className="wiggle" style={{ fontSize: '2.2rem', display: 'inline-block' }}>🎲</span>
-                </div>
+            <div className="slide-up" style={{ textAlign: 'center', marginTop: '60px', marginBottom: '32px', zIndex: 10 }}>
                 <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: '0.875rem' }}>
                     Yo, <span className="username-highlight">@{username}</span>! <span className="wave-hand">👋</span>
                 </p>
