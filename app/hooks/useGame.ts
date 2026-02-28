@@ -27,6 +27,7 @@ export function useGame() {
     const [currentChallenge, setCurrentChallenge] = useState<Challenge | null>(null);
     const [isLoadingGame, setIsLoadingGame] = useState(false);
     const [loadingMsg, setLoadingMsg] = useState(LOADING_MESSAGES[0]);
+    const [hasPlayedBefore, setHasPlayedBefore] = useState(false);
 
     // --- ACTIONS (Truth & Dare) ---
     const [isAnsweringTruth, setIsAnsweringTruth] = useState(false);
@@ -78,6 +79,7 @@ export function useGame() {
                 setIsSuccess(false);
                 setIsAnsweringTruth(false);
                 setTruthAnswer("");
+                setHasPlayedBefore(true);
             } else {
                 alert("This combination is empty in the database. Try changing the difficulty or category, bro!");
             }
@@ -158,6 +160,8 @@ export function useGame() {
     return {
         // Auth
         isAuthLoading,
+        // Repeat play
+        hasPlayedBefore,
         // Game config
         mode, setMode,
         category, setCategory,
