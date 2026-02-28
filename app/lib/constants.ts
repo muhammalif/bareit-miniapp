@@ -24,5 +24,4 @@ export const LOADING_MESSAGES = [
 export const TAB_CONFIG = [
     { id: 'play' as const, label: 'Play', emoji: '🎮' },
     { id: 'profile' as const, label: 'Profile', emoji: '🏆' },
-    { id: 'chaos' as const, label: 'Chaos', emoji: '⚔️' },
 ];

@@ -8,7 +8,7 @@ export interface AuthResponse {
     message?: string;
 }
 
-export type TabId = 'play' | 'profile' | 'chaos';
+export type TabId = 'play' | 'profile';
 
 export interface LeaderboardEntry {
     rank: number;
