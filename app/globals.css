@@ -305,12 +305,15 @@
 .fork-btn-primary {
   background: linear-gradient(135deg, #FFD93D, #FF8C42, #FF6B9D);
   color: #000;
-  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+.fork-btn-primary:hover {
+  opacity: 0.92;
+  transform: scale(1.01);
 }
 
 .fork-btn-primary:disabled {
   opacity: 0.6;
-  animation: none;
 }
 
 .fork-btn-secondary {
