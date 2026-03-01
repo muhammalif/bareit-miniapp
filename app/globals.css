@@ -213,6 +213,7 @@
     opacity: 0;
     transform: translateX(24px);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -860,6 +861,20 @@
 .tab-item .tab-emoji {
   font-size: 1.4rem;
   transition: transform 0.3s ease;
+}
+
+.tab-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.15);
+  transition: all 0.3s ease;
+}
+
+.tab-avatar-active {
+  border-color: #FFD93D;
+  transform: scale(1.1);
 }
 
 .tab-item .tab-label {

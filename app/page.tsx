@@ -24,7 +24,7 @@ export default function Home() {
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
 
-      <BottomTabs activeTab={activeTab} onTabChange={setActiveTab} />
+      <BottomTabs activeTab={activeTab} onTabChange={setActiveTab} avatarUrl={profile.userProfile?.avatar_url} />
     </>
   );
 }
