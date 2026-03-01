@@ -26,7 +26,7 @@ export function BottomTabs({ activeTab, onTabChange, avatarUrl }: Props) {
                                 className={`tab-avatar ${isActive ? 'tab-avatar-active' : ''}`}
                             />
                         ) : (
-                            <span className={`tab-emoji ${isActive ? 'emoji-bounce' : ''}`}>{tab.emoji}</span>
+                            <span className="tab-emoji">{tab.emoji}</span>
                         )}
                         <span className="tab-label">{tab.label}</span>
                         {isActive && <span className="tab-indicator" />}
