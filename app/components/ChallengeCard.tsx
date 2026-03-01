@@ -29,7 +29,7 @@ export function ChallengeCard({ game }: Props) {
     return (
         <main
             className="bareit-bg"
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '24px', position: 'relative', overflow: 'hidden' }}
+            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px', paddingTop: '80px', paddingBottom: '100px', position: 'relative', overflow: 'auto', minHeight: '100vh' }}
         >
 
 
