@@ -118,8 +118,9 @@ export function Lobby({ game }: Props) {
                                         <button
                                             onClick={() => setCategory(cat)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
+                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className="emoji-3d">{cfg.emoji}</span>
+                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
@@ -143,8 +144,9 @@ export function Lobby({ game }: Props) {
                                         <button
                                             onClick={() => setDifficulty(diff)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
+                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className="emoji-3d">{cfg.emoji}</span>
+                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
