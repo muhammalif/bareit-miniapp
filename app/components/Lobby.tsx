@@ -5,6 +5,7 @@ import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 import type { GameState } from "@/app/hooks/useGame";
 import { ChevronLeft } from "lucide-react";
+import { AnimatedIcon, type AnimationType } from "@/app/components/AnimatedIcon";
 
 type LobbyStep = 'fork' | 1 | 2 | 3;
 
@@ -89,7 +90,7 @@ export function Lobby({ game }: Props) {
                                     onClick={() => setMode('SOLO')}
                                     className={`ref-card ${mode === 'SOLO' ? 'active' : ''}`}
                                 >
-                                    <span className="emoji-3d">🪞</span>
+                                    <AnimatedIcon emoji="🪞" animation="pulse" isActive={mode === 'SOLO'} />
                                 </button>
                                 <span className="ref-card-label">Self-Roast</span>
                             </div>
@@ -100,7 +101,7 @@ export function Lobby({ game }: Props) {
                                     onClick={() => setMode('SOCIAL')}
                                     className={`ref-card ${mode === 'SOCIAL' ? 'active' : ''}`}
                                 >
-                                    <span className="emoji-3d">⚔️</span>
+                                    <AnimatedIcon emoji="⚔️" animation="swing" isActive={mode === 'SOCIAL'} />
                                 </button>
                                 <span className="ref-card-label">Chaos Dealer</span>
                             </div>
@@ -126,7 +127,11 @@ export function Lobby({ game }: Props) {
                                             onClick={() => setCategory(cat)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
                                         >
-                                            <span className="emoji-3d">{cfg.emoji}</span>
+                                            <AnimatedIcon
+                                                emoji={cfg.emoji}
+                                                animation={cfg.animation as AnimationType}
+                                                isActive={isActive}
+                                            />
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
@@ -154,7 +159,11 @@ export function Lobby({ game }: Props) {
                                             onClick={() => setDifficulty(diff)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
                                         >
-                                            <span className="emoji-3d">{cfg.emoji}</span>
+                                            <AnimatedIcon
+                                                emoji={cfg.emoji}
+                                                animation={cfg.animation as AnimationType}
+                                                isActive={isActive}
+                                            />
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
