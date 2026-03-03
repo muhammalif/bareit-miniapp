@@ -197,6 +197,27 @@
   transform: scale(0.95);
 }
 
+/* Avatar-only button (no background, just the circle) */
+.floating-avatar-only {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 200;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.floating-avatar-only:hover {
+  transform: scale(1.08);
+}
+
+.floating-avatar-only:active {
+  transform: scale(0.92);
+}
+
 .floating-nav-avatar {
   width: 36px;
   height: 36px;

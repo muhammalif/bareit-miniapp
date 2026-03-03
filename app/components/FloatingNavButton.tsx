@@ -6,39 +6,39 @@ interface Props {
     activeTab: TabId;
     onSwitch: (tab: TabId) => void;
     avatarUrl?: string;
-    username?: string;
     xp?: number;
 }
 
-export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, username, xp }: Props) {
+export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props) {
     const isPlay = activeTab === "play";
 
     return (
         <>
-            <button
-                className="floating-nav-btn"
-                onClick={() => onSwitch(isPlay ? "profile" : "play")}
-            >
-                {isPlay ? (
-                    <>
-                        {avatarUrl ? (
-                            <img
-                                src={avatarUrl}
-                                alt="Profile"
-                                className="floating-nav-avatar"
-                            />
-                        ) : (
-                            <span className="floating-nav-avatar-fallback">👤</span>
-                        )}
-                        {username && <span className="floating-nav-label">{username}</span>}
-                    </>
-                ) : (
-                    <>
-                        <span style={{ fontSize: '1.2rem' }}>🎮</span>
-                        <span className="floating-nav-label">Play</span>
-                    </>
-                )}
-            </button>
+            {isPlay ? (
+                <button
+                    className="floating-avatar-only"
+                    onClick={() => onSwitch("profile")}
+                >
+                    {avatarUrl ? (
+                        <img
+                            src={avatarUrl}
+                            alt="Profile"
+                            className="floating-nav-avatar"
+                        />
+                    ) : (
+                        <span className="floating-nav-avatar-fallback">👤</span>
+                    )}
+                </button>
+            ) : (
+                /* Profile screen: styled Play button */
+                <button
+                    className="floating-nav-btn"
+                    onClick={() => onSwitch("play")}
+                >
+                    <span style={{ fontSize: '1.2rem' }}>🎮</span>
+                    <span className="floating-nav-label">Play</span>
+                </button>
+            )}
 
             {/* XP Badge — only on Play screen */}
             {isPlay && (
