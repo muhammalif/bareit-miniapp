@@ -714,6 +714,48 @@
   transform: scale(0.95);
 }
 
+/* ======= HORIZONTAL SCROLL CONTAINERS ======= */
+
+.horizontal-scroll-container {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  gap: 16px;
+  padding: 8px 20px 24px 20px;
+  /* Extra bottom padding for scrollbar/shadows */
+  margin: 0 -20px;
+  /* Negative margin to allow full-bleed scrolling */
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE and Edge */
+}
+
+.horizontal-scroll-container::-webkit-scrollbar {
+  display: none;
+  /* Chrome, Safari and Opera */
+}
+
+.scroll-item {
+  scroll-snap-align: center;
+  flex: 0 0 auto;
+  /* Prevent shrinking */
+}
+
+/* Specific fixed widths for horizontal scorlling cards */
+.mode-card-scroll {
+  width: 220px;
+}
+
+.cat-pill-scroll {
+  width: 140px;
+}
+
+.diff-card-scroll {
+  width: 150px;
+}
+
 
 /* ======= SECTION HEADER ======= */
 
