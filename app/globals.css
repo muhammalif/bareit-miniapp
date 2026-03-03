@@ -519,12 +519,12 @@
 
 .ref-title {
   font-family: var(--font-inter), sans-serif;
-  font-size: 2.1rem;
+  font-size: 2.8rem;
   font-weight: 900;
   color: var(--ref-text);
   text-align: center;
   line-height: 1.15;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .ref-card-container {
@@ -535,9 +535,9 @@
 }
 
 .ref-card {
-  width: 140px;
-  height: 140px;
-  border-radius: 28px;
+  width: 180px;
+  height: 180px;
+  border-radius: 36px;
   background: var(--ref-gray);
   display: flex;
   align-items: center;
@@ -562,7 +562,7 @@
 
 /* For inner emoji to pop like the 3D ball */
 .ref-card .emoji-3d {
-  font-size: 4rem;
+  font-size: 5.5rem;
   filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.1));
   transition: transform 0.3s ease;
 }
@@ -572,7 +572,7 @@
 }
 
 .ref-card-label {
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--ref-text);
   text-align: center;
@@ -581,7 +581,7 @@
 .btn-ref-primary {
   width: 100%;
   max-width: 320px;
-  padding: 14px 24px;
+  padding: 18px 24px;
   border-radius: 20px;
   background: var(--ref-orange);
   color: var(--ref-white);
