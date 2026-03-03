@@ -43,7 +43,7 @@ export function Lobby({ game }: Props) {
     return (
         <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
 
-            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '60px', paddingBottom: '140px' }}>
+            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '100px', paddingBottom: '200px' }}>
 
                 {/* ===== FORK SCREEN ===== */}
                 {step === 'fork' && (
@@ -159,7 +159,7 @@ export function Lobby({ game }: Props) {
 
             {/* ===== BOTTOM CONFIRM BUTTON ===== */}
             {step !== 'fork' && (
-                <div className="bottom-bar slide-up" style={{ background: 'transparent', paddingBottom: '40px', display: 'flex', justifyContent: 'center' }}>
+                <div className="bottom-bar slide-up" style={{ background: 'transparent', bottom: '110px', display: 'flex', justifyContent: 'center' }}>
                     {step === 1 && (
                         <button onClick={() => setStep(2)} className="btn-ref-primary">Next</button>
                     )}
