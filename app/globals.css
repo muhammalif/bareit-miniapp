@@ -6,7 +6,7 @@
     --ref-white: #FFFFFF;
     --ref-gray: #EBEBEB;
     --ref-text: #443934;
-    --ref-bg-warm: #FFFDF8;
+    --ref-bg-warm: #F5E6D8;
 
     /* keep old tokens just in case */
     --joy-yellow: #FFD93D;
@@ -221,6 +221,24 @@
   max-width: 100px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* XP badge on the right side */
+.xp-badge {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 16px;
+  border-radius: 100px;
+  background: var(--ref-orange);
+  color: white;
+  font-weight: 800;
+  font-size: 0.95rem;
+  box-shadow: 0 6px 24px rgba(241, 151, 113, 0.3);
 }
 
 /* ======= LOBBY BACK BUTTON ======= */
