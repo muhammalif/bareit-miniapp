@@ -22,7 +22,6 @@ export default function Home() {
         activeTab={activeTab}
         onSwitch={setActiveTab}
         avatarUrl={profile.userProfile?.avatar_url}
-        username={profile.userProfile?.username}
         xp={profile.userProfile?.xp}
       />
       {activeTab === "play" && <PlayScreen game={game} />}
