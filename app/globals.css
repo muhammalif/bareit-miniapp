@@ -1034,7 +1034,7 @@
   left: 0;
   width: 100%;
   padding: 20px;
-  background: linear-gradient(to top, #0d0d2b 60%, transparent);
+  background: transparent;
   z-index: 20;
 }
 
