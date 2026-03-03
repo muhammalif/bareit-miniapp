@@ -6,9 +6,7 @@ import { useProfile } from "./hooks/useProfile";
 import { LoadingScreen } from "./components/LoadingScreen";
 import { PlayScreen } from "./components/PlayScreen";
 import { ProfileScreen } from "./components/ProfileScreen";
-
-import { BottomTabs } from "./components/BottomTabs";
-import { NavHeader } from "./components/NavHeader";
+import { FloatingNavButton } from "./components/FloatingNavButton";
 import type { TabId } from "./lib/types";
 
 export default function Home() {
@@ -20,11 +18,14 @@ export default function Home() {
 
   return (
     <>
-      <NavHeader />
+      <FloatingNavButton
+        activeTab={activeTab}
+        onSwitch={setActiveTab}
+        avatarUrl={profile.userProfile?.avatar_url}
+        username={profile.userProfile?.username}
+      />
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
-
-      <BottomTabs activeTab={activeTab} onTabChange={setActiveTab} avatarUrl={profile.userProfile?.avatar_url} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 import type { GameState } from "@/app/hooks/useGame";
+import { ChevronLeft } from "lucide-react";
 
 type LobbyStep = 'fork' | 1 | 2 | 3;
 
@@ -40,10 +41,15 @@ export function Lobby({ game }: Props) {
         SOLO: 'Self-Roast', SOCIAL: 'Chaos Dealer',
     };
 
+    const handleBack = () => {
+        if (step === 2) setStep(1);
+        if (step === 3) setStep(2);
+    };
+
     return (
         <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
 
-            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '100px', paddingBottom: '200px' }}>
+            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '80px', paddingBottom: '140px' }}>
 
                 {/* ===== FORK SCREEN ===== */}
                 {step === 'fork' && (
@@ -107,6 +113,9 @@ export function Lobby({ game }: Props) {
                 {/* ===== STEP 2: Pick Your Poison ===== */}
                 {step === 2 && (
                     <div className="slide-up step-container">
+                        <button className="lobby-back-btn" onClick={handleBack}>
+                            <ChevronLeft size={20} /> Back
+                        </button>
                         <h1 className="ref-title">Pick your poison?</h1>
 
                         <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
@@ -118,9 +127,8 @@ export function Lobby({ game }: Props) {
                                         <button
                                             onClick={() => setCategory(cat)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
-                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
+                                            <span className="emoji-3d">{cfg.emoji}</span>
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
@@ -133,6 +141,9 @@ export function Lobby({ game }: Props) {
                 {/* ===== STEP 3: How Brave Are You? ===== */}
                 {step === 3 && (
                     <div className="slide-up step-container">
+                        <button className="lobby-back-btn" onClick={handleBack}>
+                            <ChevronLeft size={20} /> Back
+                        </button>
                         <h1 className="ref-title">How brave are you?</h1>
 
                         <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
@@ -144,9 +155,8 @@ export function Lobby({ game }: Props) {
                                         <button
                                             onClick={() => setDifficulty(diff)}
                                             className={`ref-card ${isActive ? 'active' : ''}`}
-                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
+                                            <span className="emoji-3d">{cfg.emoji}</span>
                                         </button>
                                         <span className="ref-card-label">{cfg.label}</span>
                                     </div>
@@ -159,7 +169,7 @@ export function Lobby({ game }: Props) {
 
             {/* ===== BOTTOM CONFIRM BUTTON ===== */}
             {step !== 'fork' && (
-                <div className="bottom-bar slide-up" style={{ background: 'transparent', bottom: '110px', display: 'flex', justifyContent: 'center' }}>
+                <div className="bottom-bar slide-up" style={{ background: 'transparent', paddingBottom: '40px', display: 'flex', justifyContent: 'center' }}>
                     {step === 1 && (
                         <button onClick={() => setStep(2)} className="btn-ref-primary">Next</button>
                     )}
@@ -168,7 +178,7 @@ export function Lobby({ game }: Props) {
                     )}
                     {step === 3 && (
                         <button onClick={handleStartGame} disabled={isLoadingGame} className="btn-ref-primary">
-                            {isLoadingGame ? loadingMsg : "Confirm"}
+                            {isLoadingGame ? loadingMsg : "Let's Go! 🔥"}
                         </button>
                     )}
                 </div>

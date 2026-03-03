@@ -164,6 +164,93 @@
   }
 }
 
+/* ======= FLOATING NAV BUTTON ======= */
+
+.floating-nav-btn {
+  position: fixed;
+  top: 20px;
+  left: 20px;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 16px 6px 6px;
+  border-radius: 100px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(241, 151, 113, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 6px 24px rgba(241, 151, 113, 0.25);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  color: white;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.floating-nav-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(241, 151, 113, 0.35);
+}
+
+.floating-nav-btn:active {
+  transform: scale(0.95);
+}
+
+.floating-nav-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+}
+
+.floating-nav-avatar-fallback {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+
+.floating-nav-label {
+  white-space: nowrap;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ======= LOBBY BACK BUTTON ======= */
+
+.lobby-back-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  color: var(--ref-text);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 16px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  opacity: 0.6;
+}
+
+.lobby-back-btn:hover {
+  opacity: 1;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.lobby-back-btn:active {
+  transform: scale(0.95);
+}
+
 /* ======= NAV HEADER ======= */
 
 .nav-header {
