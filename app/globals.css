@@ -18,14 +18,7 @@
     --joy-red: #FF6B6B;
   }
 
-  /* Force light mode for lobby to match reference */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      /* Commenting this out to force the light theme reference globally for now */
-      /* --background: #0a0a0a; */
-      /* --foreground: #ededed; */
-    }
-  }
+  /* Force light mode for lobby by removing the dark theme preference variables entirely */
 
   html,
   body {
@@ -172,10 +165,10 @@
   left: 0;
   right: 0;
   z-index: 100;
-  background: rgba(10, 10, 26, 0.85);
+  background: var(--ref-orange);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: none;
 }
 
 .nav-header-inner {
@@ -429,12 +422,12 @@
 
 .ref-title {
   font-family: var(--font-inter), sans-serif;
-  font-size: 2.6rem;
+  font-size: 2.2rem;
   font-weight: 900;
   color: var(--ref-text);
   text-align: center;
   line-height: 1.15;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 
 .ref-card-container {
@@ -445,9 +438,9 @@
 }
 
 .ref-card {
-  width: 190px;
-  height: 190px;
-  border-radius: 40px;
+  width: 150px;
+  height: 150px;
+  border-radius: 32px;
   background: var(--ref-gray);
   display: flex;
   align-items: center;
@@ -472,7 +465,7 @@
 
 /* For inner emoji to pop like the 3D ball */
 .ref-card .emoji-3d {
-  font-size: 6rem;
+  font-size: 4.5rem;
   filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.1));
   transition: transform 0.3s ease;
 }
@@ -482,7 +475,7 @@
 }
 
 .ref-card-label {
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 700;
   color: var(--ref-text);
   text-align: center;
@@ -984,10 +977,10 @@
   align-items: center;
   padding: 8px 16px;
   padding-bottom: max(8px, env(safe-area-inset-bottom));
-  background: rgba(10, 10, 26, 0.85);
+  background: var(--ref-orange);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: none;
 }
 
 .tab-item {
