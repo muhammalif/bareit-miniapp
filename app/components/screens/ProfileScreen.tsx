@@ -8,95 +8,98 @@ interface Props {
 export function ProfileScreen({ profile }: Props) {
     const { userProfile, leaderboard, isLoading } = profile;
 
+    const avatarUrl = userProfile?.avatar_url;
+
     return (
-        <main className="bareit-bg flex flex-col p-5 pt-20 pb-10 relative overflow-hidden min-h-screen">
+        <main className="flex flex-col min-h-screen relative overflow-hidden" style={{ background: 'var(--ref-bg-warm)' }}>
 
-            {/* PAGE HEADER */}
-            <div className="slide-up text-center mt-6 mb-6 z-10">
-                <h1 className="text-[2rem] font-[900] text-ref-text mb-1">Your Profile</h1>
-                <p className="text-ref-orange text-[0.85rem] font-semibold">flex your chaos stats 💪</p>
-            </div>
+            {/* ===== HERO SECTION ===== */}
+            <div className="profile-hero">
+                {/* Blurred avatar as background */}
+                {avatarUrl && (
+                    <div
+                        className="profile-hero-bg"
+                        style={{ backgroundImage: `url(${avatarUrl})` }}
+                    />
+                )}
 
-            <div className="flex-1 w-full max-w-[380px] mx-auto flex flex-col gap-5 z-10">
+                {/* Gradient overlay for text readability */}
+                <div className="profile-hero-overlay" />
 
-                {/* PROFILE CARD */}
-                <section className="profile-card slide-up-1">
-                    {isLoading ? (
-                        <div className="skeleton-block h-[120px]" />
-                    ) : (
-                        <>
-                            <div className="flex items-center gap-4 mb-5">
-                                <div className="profile-avatar">
-                                    {userProfile?.avatar_url ? (
-                                        <img src={userProfile.avatar_url} alt="avatar" className="w-full h-full rounded-full object-cover" />
-                                    ) : (
-                                        <span className="text-[2rem]">🎭</span>
-                                    )}
-                                </div>
-                                <div>
-                                    <h2 className="text-[1.2rem] font-bold text-ref-text">@{userProfile?.username}</h2>
-                                    <p className="text-[0.75rem] text-ref-text/50">FID: {userProfile?.fid || '—'}</p>
-                                </div>
-                            </div>
-
-                            {/* STATS */}
-                            <div className="grid grid-cols-3 gap-3">
-                                <div className="stat-box">
-                                    <span className="stat-value text-ref-orange">{userProfile?.xp || 0}</span>
-                                    <span className="stat-label">Total XP</span>
-                                </div>
-                                <div className="stat-box">
-                                    <span className="stat-value text-ref-orange">{userProfile?.games_played || 0}</span>
-                                    <span className="stat-label">Games</span>
-                                </div>
-                                <div className="stat-box">
-                                    <span className="stat-value text-ref-orange">{userProfile?.rank || '—'}</span>
-                                    <span className="stat-label">Rank</span>
-                                </div>
-                            </div>
-                        </>
-                    )}
-                </section>
-
-                {/* LEADERBOARD */}
-                <section className="slide-up-2">
-                    <h3 className="section-title text-ref-text!">
-                        <span className="text-[0.85rem]">🏆</span> Global Leaderboard
-                    </h3>
-
-                    <div className="leaderboard-container">
-                        {isLoading ? (
-                            Array.from({ length: 5 }).map((_, i) => (
-                                <div key={i} className="skeleton-row" />
-                            ))
-                        ) : leaderboard.length === 0 ? (
-                            <div className="leaderboard-empty">
-                                <span className="text-[2.5rem] mb-3 block">🏜️</span>
-                                <p className="text-ref-text/50 text-[0.875rem]">No players yet. Be the first degen!</p>
-                            </div>
+                {/* Hero content */}
+                <div className="profile-hero-content">
+                    {/* Avatar circle */}
+                    <div className="profile-hero-avatar slide-up">
+                        {avatarUrl ? (
+                            <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover rounded-full" />
                         ) : (
-                            leaderboard.map((entry) => {
-                                const isCurrentUser = entry.fid === userProfile?.fid;
-                                const rankEmoji = entry.rank === 1 ? '👑' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : null;
-                                return (
-                                    <div key={entry.fid} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
-                                        <div className="lb-rank">
-                                            {rankEmoji ? <span className="text-[1.1rem]">{rankEmoji}</span> : <span>#{entry.rank}</span>}
-                                        </div>
-                                        <div className="lb-user">
-                                            <span className="lb-username">@{entry.username}</span>
-                                            {isCurrentUser && <span className="lb-you-badge">YOU</span>}
-                                        </div>
-                                        <div className="lb-xp">
-                                            <span className="font-bold text-ref-orange">{entry.xp}</span>
-                                            <span className="text-[0.6rem] text-ref-text/40">XP</span>
-                                        </div>
-                                    </div>
-                                );
-                            })
+                            <span className="text-[3rem]">🎭</span>
                         )}
                     </div>
-                </section>
+
+                    {/* Username */}
+                    <h1 className="profile-hero-name slide-up">
+                        {isLoading ? '...' : `@${userProfile?.username || 'anonymous'}`}
+                    </h1>
+
+                    {/* Stats bar — overlaid at bottom of hero */}
+                    <div className="profile-stats-bar slide-up-1">
+                        <div className="profile-stat-cell profile-stat-xp">
+                            <span className="profile-stat-big">{userProfile?.xp || 0}</span>
+                            <span className="profile-stat-label">Total XP</span>
+                        </div>
+                        <div className="profile-stat-divider" />
+                        <div className="profile-stat-cell">
+                            <span className="profile-stat-medium">#{userProfile?.rank || '—'}</span>
+                            <span className="profile-stat-label">Rank</span>
+                        </div>
+                        <div className="profile-stat-divider" />
+                        <div className="profile-stat-cell">
+                            <span className="profile-stat-medium">{userProfile?.games_played || 0}</span>
+                            <span className="profile-stat-label">Games</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {/* ===== BOTTOM CARD — LEADERBOARD ===== */}
+            <div className="profile-bottom-card slide-up-2">
+                <h3 className="text-ref-text font-bold text-[1.1rem] mb-4 flex items-center gap-2">
+                    <span>🏆</span> Leaderboard
+                </h3>
+
+                <div className="flex flex-col gap-2">
+                    {isLoading ? (
+                        Array.from({ length: 5 }).map((_, i) => (
+                            <div key={i} className="skeleton-row" />
+                        ))
+                    ) : leaderboard.length === 0 ? (
+                        <div className="leaderboard-empty">
+                            <span className="text-[2.5rem] mb-3 block">🏜️</span>
+                            <p className="text-ref-text/50 text-[0.875rem]">No players yet. Be the first degen!</p>
+                        </div>
+                    ) : (
+                        leaderboard.map((entry) => {
+                            const isCurrentUser = entry.fid === userProfile?.fid;
+                            const rankEmoji = entry.rank === 1 ? '👑' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : null;
+                            return (
+                                <div key={entry.fid} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
+                                    <div className="lb-rank">
+                                        {rankEmoji ? <span className="text-[1.1rem]">{rankEmoji}</span> : <span>#{entry.rank}</span>}
+                                    </div>
+                                    <div className="lb-user">
+                                        <span className="lb-username">@{entry.username}</span>
+                                        {isCurrentUser && <span className="lb-you-badge">YOU</span>}
+                                    </div>
+                                    <div className="lb-xp">
+                                        <span className="font-bold text-ref-orange">{entry.xp}</span>
+                                        <span className="text-[0.6rem] text-ref-text/40">XP</span>
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
+                </div>
             </div>
         </main>
     );
