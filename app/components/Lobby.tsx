@@ -5,6 +5,8 @@ import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 import type { GameState } from "@/app/hooks/useGame";
 
+type LobbyStep = 'fork' | 1 | 2 | 3;
+
 interface Props {
     game: GameState;
 }
@@ -20,13 +22,11 @@ export function Lobby({ game }: Props) {
         handleStartGame,
     } = game;
 
-    // We no longer need the step-by-step state for the main flow
-    // but we can still show the "fork" screen if they just played
-    const [showFork, setShowFork] = useState(false);
+    const [step, setStep] = useState<LobbyStep>(1);
 
     useEffect(() => {
         if (hasPlayedBefore) {
-            setShowFork(true);
+            setStep('fork');
         }
     }, [hasPlayedBefore]);
 
@@ -41,138 +41,136 @@ export function Lobby({ game }: Props) {
     };
 
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingTop: '40px', paddingBottom: '140px', position: 'relative', minHeight: '100vh', overflowX: 'hidden' }}>
+        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
 
-            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
+            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '60px', paddingBottom: '140px' }}>
 
                 {/* ===== FORK SCREEN ===== */}
-                {showFork ? (
-                    <div className="slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginTop: '40px' }}>
-                        <div style={{ textAlign: 'center', marginBottom: '8px' }}>
-                            <p style={{ fontSize: '1.4rem', fontWeight: 800, color: 'white', marginBottom: '8px' }}>Ready for more? 🔥</p>
-                            <p className="fork-summary" style={{ fontSize: '0.9rem' }}>
-                                Last vibes: <br />
-                                <strong style={{ color: '#FFD93D' }}>{MODE_LABELS[mode]} · {CATEGORY_LABELS[category]} · {DIFFICULTY_LABELS[difficulty]}</strong>
-                            </p>
-                        </div>
+                {step === 'fork' && (
+                    <div className="slide-up" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', padding: '0 20px' }}>
+                        <h1 className="ref-title" style={{ marginBottom: '16px' }}>Ready for more?</h1>
+                        <p style={{ fontSize: '1.1rem', color: 'var(--ref-text)', textAlign: 'center', fontWeight: 600, marginBottom: '24px' }}>
+                            Last vibes: <br />
+                            <span style={{ color: 'var(--ref-orange)' }}>{MODE_LABELS[mode]} · {CATEGORY_LABELS[category]} · {DIFFICULTY_LABELS[difficulty]}</span>
+                        </p>
 
-                        {/* Last Vibes */}
                         <button
                             onClick={handleStartGame}
                             disabled={isLoadingGame}
-                            className="fork-btn fork-btn-primary"
+                            className="btn-ref-primary"
+                            style={{ marginBottom: '12px' }}
                         >
-                            {isLoadingGame ? (
-                                <span className="loading-text">{loadingMsg}</span>
-                            ) : (
-                                <><span style={{ fontSize: '1.4rem' }}>⚡</span> Keep Same Vibes</>
-                            )}
+                            {isLoadingGame ? loadingMsg : "Last Vibes"}
                         </button>
 
-                        {/* New Vibes */}
                         <button
-                            onClick={() => setShowFork(false)}
-                            className="fork-btn fork-btn-secondary"
+                            onClick={() => setStep(1)}
+                            className="btn-ref-primary"
+                            style={{ background: 'var(--ref-gray)', color: 'var(--ref-text)', boxShadow: 'none' }}
                         >
-                            <span style={{ fontSize: '1.4rem' }}>🔀</span> Change Vibes
+                            New Vibes
                         </button>
                     </div>
-                ) : (
-                    /* ===== MAIN HORIZONTAL SCROLL LOBBY ===== */
-                    <div className="slide-up" style={{ display: 'flex', flexDirection: 'column', gap: '36px' }}>
+                )}
 
-                        {/* SECTION 1: Choose Your Vibe */}
-                        <section>
-                            <h3 className="section-title">
-                                <span style={{ fontSize: '0.9rem' }}>1️⃣</span> Choose Your Vibe
-                            </h3>
-                            <div className="horizontal-scroll-container">
+                {/* ===== STEP 1: Choose Your Vibe ===== */}
+                {step === 1 && (
+                    <div className="slide-up step-container">
+                        <h1 className="ref-title">Choose Your Vibe?</h1>
+
+                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '24px' }}>
+                            {/* Option 1: SOLO */}
+                            <div className="ref-card-container scroll-item">
                                 <button
                                     onClick={() => setMode('SOLO')}
-                                    className={`scroll-item mode-card mode-card-scroll ${mode === 'SOLO' ? 'active-solo' : ''}`}
+                                    className={`ref-card ${mode === 'SOLO' ? 'active' : ''}`}
                                 >
-                                    <span className={`mode-emoji ${mode === 'SOLO' ? 'wiggle' : ''}`}>🪞</span>
-                                    <span className="mode-label" style={{ fontSize: '1rem' }}>Self-Roast</span>
-                                    <span className="mode-sublabel" style={{ fontSize: '0.75rem' }}>expose yourself lol</span>
+                                    <span className="emoji-3d">🪞</span>
                                 </button>
+                                <span className="ref-card-label">Self-Roast</span>
+                            </div>
+
+                            {/* Option 2: SOCIAL */}
+                            <div className="ref-card-container scroll-item">
                                 <button
                                     onClick={() => setMode('SOCIAL')}
-                                    className={`scroll-item mode-card mode-card-scroll ${mode === 'SOCIAL' ? 'active-social' : ''}`}
+                                    className={`ref-card ${mode === 'SOCIAL' ? 'active' : ''}`}
                                 >
-                                    <span className={`mode-emoji ${mode === 'SOCIAL' ? 'wiggle' : ''}`}>⚔️</span>
-                                    <span className="mode-label" style={{ fontSize: '1rem' }}>Chaos Dealer</span>
-                                    <span className="mode-sublabel" style={{ fontSize: '0.75rem' }}>destroy your friends</span>
+                                    <span className="emoji-3d">⚔️</span>
                                 </button>
+                                <span className="ref-card-label">Chaos Dealer</span>
                             </div>
-                        </section>
+                        </div>
+                    </div>
+                )}
 
-                        {/* SECTION 2: Pick Your Poison */}
-                        <section>
-                            <h3 className="section-title">
-                                <span style={{ fontSize: '0.9rem' }}>2️⃣</span> Pick Your Poison
-                            </h3>
-                            <div className="horizontal-scroll-container">
-                                {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
-                                    const cfg = CATEGORY_MAP[cat];
-                                    const isActive = category === cat;
-                                    return (
+                {/* ===== STEP 2: Pick Your Poison ===== */}
+                {step === 2 && (
+                    <div className="slide-up step-container">
+                        <h1 className="ref-title">Pick your poison?</h1>
+
+                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
+                            {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
+                                const cfg = CATEGORY_MAP[cat];
+                                const isActive = category === cat;
+                                return (
+                                    <div key={cat} className="ref-card-container scroll-item">
                                         <button
-                                            key={cat}
                                             onClick={() => setCategory(cat)}
-                                            className={`scroll-item cat-pill cat-pill-lg cat-pill-scroll ${isActive ? cfg.activeClass : ''}`}
+                                            className={`ref-card ${isActive ? 'active' : ''}`}
+                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className={`cat-emoji ${isActive ? 'emoji-bounce' : ''}`} style={{ fontSize: '2.2rem', marginBottom: '8px' }}>{cfg.emoji}</span>
-                                            <span className="cat-label" style={{ fontSize: '0.95rem' }}>{cfg.label}</span>
+                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
                                         </button>
-                                    );
-                                })}
-                            </div>
-                        </section>
+                                        <span className="ref-card-label">{cfg.label}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
-                        {/* SECTION 3: How Brave Are You? */}
-                        <section>
-                            <h3 className="section-title">
-                                <span style={{ fontSize: '0.9rem' }}>3️⃣</span> How Brave Are You?
-                            </h3>
-                            <div className="horizontal-scroll-container">
-                                {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
-                                    const cfg = DIFFICULTY_MAP[diff];
-                                    const isActive = difficulty === diff;
-                                    return (
+                {/* ===== STEP 3: How Brave Are You? ===== */}
+                {step === 3 && (
+                    <div className="slide-up step-container">
+                        <h1 className="ref-title">How brave are you?</h1>
+
+                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
+                            {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
+                                const cfg = DIFFICULTY_MAP[diff];
+                                const isActive = difficulty === diff;
+                                return (
+                                    <div key={diff} className="ref-card-container scroll-item">
                                         <button
-                                            key={diff}
                                             onClick={() => setDifficulty(diff)}
-                                            className={`scroll-item diff-card diff-card-scroll ${isActive ? cfg.activeClass : ''}`}
-                                            style={{ padding: '20px 12px' }}
+                                            className={`ref-card ${isActive ? 'active' : ''}`}
+                                            style={{ width: '160px', height: '160px', borderRadius: '32px' }}
                                         >
-                                            <span className={`diff-emoji ${isActive ? 'emoji-bounce' : ''}`} style={{ fontSize: '2rem', marginBottom: '8px' }}>{cfg.emoji}</span>
-                                            <span className="diff-label" style={{ fontSize: '0.95rem' }}>{cfg.label}</span>
+                                            <span className="emoji-3d" style={{ fontSize: '4.5rem' }}>{cfg.emoji}</span>
                                         </button>
-                                    );
-                                })}
-                            </div>
-                        </section>
-
+                                        <span className="ref-card-label">{cfg.label}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
                     </div>
                 )}
             </div>
 
-            {/* ===== STICKY CTA BUTTON ===== */}
-            {/* Show CTA when not on the fork screen */}
-            {!showFork && (
-                <div className="bottom-bar slide-up" style={{ animationDelay: '0.2s', paddingBottom: '32px' }}>
-                    <button
-                        onClick={handleStartGame}
-                        disabled={isLoadingGame}
-                        className="btn-cta"
-                        style={{ maxWidth: '340px' }}
-                    >
-                        {isLoadingGame ? (
-                            <span className="loading-text">{loadingMsg}</span>
-                        ) : (
-                            <><span style={{ fontSize: '1.4rem' }}>🚀</span> LET&apos;S F*CKING GO</>
-                        )}
-                    </button>
+            {/* ===== BOTTOM CONFIRM BUTTON ===== */}
+            {step !== 'fork' && (
+                <div className="bottom-bar slide-up" style={{ background: 'transparent', paddingBottom: '40px', display: 'flex', justifyContent: 'center' }}>
+                    {step === 1 && (
+                        <button onClick={() => setStep(2)} className="btn-ref-primary">Next</button>
+                    )}
+                    {step === 2 && (
+                        <button onClick={() => setStep(3)} className="btn-ref-primary">Next</button>
+                    )}
+                    {step === 3 && (
+                        <button onClick={handleStartGame} disabled={isLoadingGame} className="btn-ref-primary">
+                            {isLoadingGame ? loadingMsg : "Confirm"}
+                        </button>
+                    )}
                 </div>
             )}
         </main>
