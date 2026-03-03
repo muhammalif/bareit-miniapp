@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Source_Code_Pro } from "next/font/google";
-import { SafeArea } from "./components/SafeArea";
-import { farcasterConfig } from "../farcaster.config";
-import { Providers } from "./providers";
+import { SafeArea } from "@/app/components/SafeArea";
+import { farcasterConfig } from "@/farcaster.config";
+import { Providers } from "@/app/providers";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {

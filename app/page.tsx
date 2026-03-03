@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { useGame } from "./hooks/useGame";
-import { useProfile } from "./hooks/useProfile";
-import { LoadingScreen } from "./components/LoadingScreen";
-import { PlayScreen } from "./components/PlayScreen";
-import { ProfileScreen } from "./components/ProfileScreen";
-import { FloatingNavButton } from "./components/FloatingNavButton";
-import type { TabId } from "./lib/types";
+import { useGame } from "@/app/hooks/useGame";
+import { useProfile } from "@/app/hooks/useProfile";
+import { LoadingScreen } from "@/app/components/screens/LoadingScreen";
+import { PlayScreen } from "@/app/components/screens/PlayScreen";
+import { ProfileScreen } from "@/app/components/screens/ProfileScreen";
+import { FloatingNavButton } from "@/app/components/FloatingNavButton";
+import type { TabId } from "@/app/lib/types";
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<TabId>("play");

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useMiniApp } from "../providers/MiniAppProvider";
+import { useMiniApp } from "@/app/providers/MiniAppProvider";
 import { fetchUserProfile, fetchLeaderboard } from "@/app/lib/queries";
 import type { UserProfile, LeaderboardEntry } from "@/app/lib/types";
 

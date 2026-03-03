@@ -1,3 +1,20 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ref-orange: #F19771;
+  --color-ref-white: #FFFFFF;
+  --color-ref-gray: #EBEBEB;
+  --color-ref-text: #443934;
+  --color-ref-bg-warm: #F5E6D8;
+  --color-joy-yellow: #FFD93D;
+  --color-joy-pink: #FF6B9D;
+  --color-joy-cyan: #6EC6FF;
+  --color-joy-green: #6BCB77;
+  --color-joy-purple: #C084FC;
+  --color-joy-orange: #FF8C42;
+  --color-joy-red: #FF6B6B;
+}
+
 @layer base {
   :root {
     --background: #ffffff;
@@ -1009,25 +1026,6 @@
   gap: 6px;
 }
 
-/* ======= GRIDS ======= */
-
-.grid-2 {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.grid-3 {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-
-.grid-4 {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
 
 /* ======= BOTTOM BAR ======= */
 .bottom-bar {

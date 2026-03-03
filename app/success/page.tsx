@@ -1,7 +1,7 @@
 "use client";
 
 import sdk from '@farcaster/miniapp-sdk';
-import { farcasterConfig } from "../../farcaster.config";
+import { farcasterConfig } from "@/farcaster.config";
 import styles from "./page.module.css";
 
 export default function Success() {
@@ -31,7 +31,7 @@ export default function Success() {
       <button className={styles.closeButton} type="button">
         ✕
       </button>
-      
+
       <div className={styles.content}>
         <div className={styles.successMessage}>
           <div className={styles.checkmark}>
@@ -40,9 +40,9 @@ export default function Success() {
               <div className={styles.checkmarkKick}></div>
             </div>
           </div>
-          
+
           <h1 className={styles.title}>Welcome to the {farcasterConfig.miniapp.name.toUpperCase()}!</h1>
-          
+
           <p className={styles.subtitle}>
             You&apos;re in! We&apos;ll notify you as soon as we launch.<br />
             Get ready to experience the future of onchain marketing.

@@ -47,32 +47,30 @@ export function Lobby({ game }: Props) {
     };
 
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', overflowX: 'hidden' }}>
+        <main className="bareit-bg flex flex-col min-h-screen overflow-x-hidden">
 
-            <div style={{ flex: 1, width: '100%', maxWidth: '420px', margin: '0 auto', display: 'flex', flexDirection: 'column', paddingTop: '80px', paddingBottom: '140px' }}>
+            <div className="flex-1 w-full max-w-[420px] mx-auto flex flex-col pt-20 pb-[140px]">
 
                 {/* ===== FORK SCREEN ===== */}
                 {step === 'fork' && (
-                    <div className="slide-up" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px', padding: '0 20px' }}>
-                        <h1 className="ref-title" style={{ marginBottom: '16px' }}>Ready for more?</h1>
-                        <p style={{ fontSize: '1.1rem', color: 'var(--ref-text)', textAlign: 'center', fontWeight: 600, marginBottom: '24px' }}>
+                    <div className="slide-up flex flex-col items-center gap-6 px-5">
+                        <h1 className="ref-title mb-4">Ready for more?</h1>
+                        <p className="text-[1.1rem] text-ref-text text-center font-semibold mb-6">
                             Last vibes: <br />
-                            <span style={{ color: 'var(--ref-orange)' }}>{MODE_LABELS[mode]} · {CATEGORY_LABELS[category]} · {DIFFICULTY_LABELS[difficulty]}</span>
+                            <span className="text-ref-orange">{MODE_LABELS[mode]} · {CATEGORY_LABELS[category]} · {DIFFICULTY_LABELS[difficulty]}</span>
                         </p>
 
                         <button
                             onClick={handleStartGame}
                             disabled={isLoadingGame}
-                            className="btn-ref-primary"
-                            style={{ marginBottom: '12px' }}
+                            className="btn-ref-primary mb-3"
                         >
                             {isLoadingGame ? loadingMsg : "Last Vibes"}
                         </button>
 
                         <button
                             onClick={() => setStep(1)}
-                            className="btn-ref-primary"
-                            style={{ background: 'var(--ref-gray)', color: 'var(--ref-text)', boxShadow: 'none' }}
+                            className="btn-ref-primary bg-ref-gray! text-ref-text! shadow-none!"
                         >
                             New Vibes
                         </button>
@@ -84,7 +82,7 @@ export function Lobby({ game }: Props) {
                     <div className="slide-up step-container">
                         <h1 className="ref-title">Choose Your Vibe?</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '24px' }}>
+                        <div className="horizontal-scroll-container p-5! gap-6!">
                             {/* Option 1: SOLO */}
                             <div className="ref-card-container scroll-item">
                                 <button
@@ -118,7 +116,7 @@ export function Lobby({ game }: Props) {
                         </button>
                         <h1 className="ref-title">Pick your poison?</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
+                        <div className="horizontal-scroll-container p-5! gap-4!">
                             {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
                                 const cfg = CATEGORY_MAP[cat];
                                 const isActive = category === cat;
@@ -146,7 +144,7 @@ export function Lobby({ game }: Props) {
                         </button>
                         <h1 className="ref-title">How brave are you?</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '20px', gap: '16px' }}>
+                        <div className="horizontal-scroll-container p-5! gap-4!">
                             {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
                                 const cfg = DIFFICULTY_MAP[diff];
                                 const isActive = difficulty === diff;
@@ -169,7 +167,7 @@ export function Lobby({ game }: Props) {
 
             {/* ===== BOTTOM CONFIRM BUTTON ===== */}
             {step !== 'fork' && (
-                <div className="bottom-bar slide-up" style={{ background: 'transparent', paddingBottom: '40px', display: 'flex', justifyContent: 'center' }}>
+                <div className="bottom-bar slide-up bg-transparent! pb-10 flex justify-center">
                     {step === 1 && (
                         <button onClick={() => setStep(2)} className="btn-ref-primary">Next</button>
                     )}

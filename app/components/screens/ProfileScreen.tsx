@@ -9,48 +9,48 @@ export function ProfileScreen({ profile }: Props) {
     const { userProfile, leaderboard, isLoading } = profile;
 
     return (
-        <main className="bareit-bg" style={{ display: 'flex', flexDirection: 'column', padding: '20px', paddingTop: '80px', paddingBottom: '40px', position: 'relative', overflow: 'hidden', minHeight: '100vh' }}>
+        <main className="bareit-bg flex flex-col p-5 pt-20 pb-10 relative overflow-hidden min-h-screen">
 
             {/* PAGE HEADER */}
-            <div className="slide-up" style={{ textAlign: 'center', marginTop: '24px', marginBottom: '24px', zIndex: 10 }}>
-                <h1 style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--ref-text)', marginBottom: '4px' }}>Your Profile</h1>
-                <p style={{ color: 'var(--ref-orange)', fontSize: '0.85rem', fontWeight: 600 }}>flex your chaos stats 💪</p>
+            <div className="slide-up text-center mt-6 mb-6 z-10">
+                <h1 className="text-[2rem] font-[900] text-ref-text mb-1">Your Profile</h1>
+                <p className="text-ref-orange text-[0.85rem] font-semibold">flex your chaos stats 💪</p>
             </div>
 
-            <div style={{ flex: 1, width: '100%', maxWidth: '380px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', zIndex: 10 }}>
+            <div className="flex-1 w-full max-w-[380px] mx-auto flex flex-col gap-5 z-10">
 
                 {/* PROFILE CARD */}
                 <section className="profile-card slide-up-1">
                     {isLoading ? (
-                        <div className="skeleton-block" style={{ height: '120px' }} />
+                        <div className="skeleton-block h-[120px]" />
                     ) : (
                         <>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
+                            <div className="flex items-center gap-4 mb-5">
                                 <div className="profile-avatar">
                                     {userProfile?.avatar_url ? (
-                                        <img src={userProfile.avatar_url} alt="avatar" style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }} />
+                                        <img src={userProfile.avatar_url} alt="avatar" className="w-full h-full rounded-full object-cover" />
                                     ) : (
-                                        <span style={{ fontSize: '2rem' }}>🎭</span>
+                                        <span className="text-[2rem]">🎭</span>
                                     )}
                                 </div>
                                 <div>
-                                    <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--ref-text)' }}>@{userProfile?.username}</h2>
-                                    <p style={{ fontSize: '0.75rem', color: 'rgba(68, 57, 52, 0.5)' }}>FID: {userProfile?.fid || '—'}</p>
+                                    <h2 className="text-[1.2rem] font-bold text-ref-text">@{userProfile?.username}</h2>
+                                    <p className="text-[0.75rem] text-ref-text/50">FID: {userProfile?.fid || '—'}</p>
                                 </div>
                             </div>
 
                             {/* STATS */}
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+                            <div className="grid grid-cols-3 gap-3">
                                 <div className="stat-box">
-                                    <span className="stat-value" style={{ color: 'var(--ref-orange)' }}>{userProfile?.xp || 0}</span>
+                                    <span className="stat-value text-ref-orange">{userProfile?.xp || 0}</span>
                                     <span className="stat-label">Total XP</span>
                                 </div>
                                 <div className="stat-box">
-                                    <span className="stat-value" style={{ color: 'var(--ref-orange)' }}>{userProfile?.games_played || 0}</span>
+                                    <span className="stat-value text-ref-orange">{userProfile?.games_played || 0}</span>
                                     <span className="stat-label">Games</span>
                                 </div>
                                 <div className="stat-box">
-                                    <span className="stat-value" style={{ color: 'var(--ref-orange)' }}>{userProfile?.rank || '—'}</span>
+                                    <span className="stat-value text-ref-orange">{userProfile?.rank || '—'}</span>
                                     <span className="stat-label">Rank</span>
                                 </div>
                             </div>
@@ -60,8 +60,8 @@ export function ProfileScreen({ profile }: Props) {
 
                 {/* LEADERBOARD */}
                 <section className="slide-up-2">
-                    <h3 className="section-title" style={{ color: 'var(--ref-text)' }}>
-                        <span style={{ fontSize: '0.85rem' }}>🏆</span> Global Leaderboard
+                    <h3 className="section-title text-ref-text!">
+                        <span className="text-[0.85rem]">🏆</span> Global Leaderboard
                     </h3>
 
                     <div className="leaderboard-container">
@@ -71,8 +71,8 @@ export function ProfileScreen({ profile }: Props) {
                             ))
                         ) : leaderboard.length === 0 ? (
                             <div className="leaderboard-empty">
-                                <span style={{ fontSize: '2.5rem', marginBottom: '12px', display: 'block' }}>🏜️</span>
-                                <p style={{ color: 'rgba(68, 57, 52, 0.5)', fontSize: '0.875rem' }}>No players yet. Be the first degen!</p>
+                                <span className="text-[2.5rem] mb-3 block">🏜️</span>
+                                <p className="text-ref-text/50 text-[0.875rem]">No players yet. Be the first degen!</p>
                             </div>
                         ) : (
                             leaderboard.map((entry) => {
@@ -81,15 +81,15 @@ export function ProfileScreen({ profile }: Props) {
                                 return (
                                     <div key={entry.fid} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
                                         <div className="lb-rank">
-                                            {rankEmoji ? <span style={{ fontSize: '1.1rem' }}>{rankEmoji}</span> : <span>#{entry.rank}</span>}
+                                            {rankEmoji ? <span className="text-[1.1rem]">{rankEmoji}</span> : <span>#{entry.rank}</span>}
                                         </div>
                                         <div className="lb-user">
                                             <span className="lb-username">@{entry.username}</span>
                                             {isCurrentUser && <span className="lb-you-badge">YOU</span>}
                                         </div>
                                         <div className="lb-xp">
-                                            <span style={{ fontWeight: 700, color: 'var(--ref-orange)' }}>{entry.xp}</span>
-                                            <span style={{ fontSize: '0.6rem', color: 'rgba(68, 57, 52, 0.4)' }}>XP</span>
+                                            <span className="font-bold text-ref-orange">{entry.xp}</span>
+                                            <span className="text-[0.6rem] text-ref-text/40">XP</span>
                                         </div>
                                     </div>
                                 );

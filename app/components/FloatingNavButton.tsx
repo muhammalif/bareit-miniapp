@@ -35,7 +35,7 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                     className="floating-nav-btn"
                     onClick={() => onSwitch("play")}
                 >
-                    <span style={{ fontSize: '1.2rem' }}>🎮</span>
+                    <span className="text-[1.2rem]">🎮</span>
                     <span className="floating-nav-label">Play</span>
                 </button>
             )}

@@ -1,5 +1,5 @@
-import { ChallengeCard } from "./ChallengeCard";
-import { Lobby } from "./Lobby";
+import { ChallengeCard } from "@/app/components/ChallengeCard";
+import { Lobby } from "@/app/components/Lobby";
 import type { GameState } from "@/app/hooks/useGame";
 
 interface Props {

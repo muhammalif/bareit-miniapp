@@ -28,20 +28,19 @@ export function ChallengeCard({ game }: Props) {
 
     return (
         <main
-            className="bareit-bg"
-            style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '24px', paddingTop: '80px', paddingBottom: '100px', position: 'relative', overflow: 'auto', minHeight: '100vh' }}
+            className="bareit-bg flex flex-col items-center p-6 pt-20 pb-[100px] relative overflow-auto min-h-screen"
         >
 
 
-            <div className={`challenge-card ${cardClass}`} style={{ zIndex: 10, width: '100%', maxWidth: '380px' }}>
+            <div className={`challenge-card ${cardClass} z-10 w-full max-w-[380px]`}>
 
                 {/* SUCCESS STATE */}
                 {isSuccess ? (
-                    <div style={{ textAlign: 'center', padding: '20px 0', animation: 'bounce 1s infinite' }}>
-                        <h2 style={{ fontSize: '3rem', marginBottom: '16px' }}>🎉</h2>
-                        <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#4ade80', marginBottom: '8px' }}>CHALLENGE CLEARED!</h3>
-                        <p style={{ color: 'rgba(255,255,255,0.6)', marginBottom: '24px' }}>+100 XP added to your profile.</p>
-                        <button onClick={resetChallenge} className="btn-action" style={{ background: '#fff', color: '#000' }}>
+                    <div className="text-center py-5 animate-bounce">
+                        <h2 className="text-[3rem] mb-4">🎉</h2>
+                        <h3 className="text-[1.5rem] font-bold text-[#4ade80] mb-2">CHALLENGE CLEARED!</h3>
+                        <p className="text-white/60 mb-6">+100 XP added to your profile.</p>
+                        <button onClick={resetChallenge} className="btn-action bg-white! text-black!">
                             🔄 Play Again
                         </button>
                     </div>
@@ -49,29 +48,29 @@ export function ChallengeCard({ game }: Props) {
                     <>
                         {/* Header ribbon */}
                         <div className={`challenge-header ${headerClass}`}>
-                            <span style={{ fontSize: '1.1rem' }}>{isT ? '🗣️' : '⚡'}</span>
+                            <span className="text-[1.1rem]">{isT ? '🗣️' : '⚡'}</span>
                             {currentChallenge.type} TIME
-                            <span style={{ fontSize: '1.1rem' }}>{isT ? '🗣️' : '⚡'}</span>
+                            <span className="text-[1.1rem]">{isT ? '🗣️' : '⚡'}</span>
                         </div>
 
                         {/* Tag */}
-                        <div style={{ marginTop: '48px', marginBottom: '24px', textAlign: 'center' }}>
+                        <div className="mt-12 mb-6 text-center">
                             <span className="challenge-tag">
                                 {CATEGORY_MAP[currentChallenge.category]?.emoji} {currentChallenge.category}
-                                <span style={{ color: 'rgba(255,255,255,0.3)', margin: '0 6px' }}>•</span>
+                                <span className="text-white/30 mx-1.5">•</span>
                                 {DIFFICULTY_MAP[currentChallenge.difficulty]?.emoji} {currentChallenge.difficulty}
                             </span>
                         </div>
 
                         {/* Challenge content */}
-                        <div style={{ marginBottom: '32px' }}>
+                        <div className="mb-8">
                             <h2 className="challenge-content">
                                 &ldquo;{currentChallenge.content}&rdquo;
                             </h2>
                         </div>
 
                         {/* ACTION BLOCKS */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        <div className="flex flex-col gap-3">
 
                             {isT ? (
                                 /* TRUTH ACTIONS */
@@ -80,12 +79,12 @@ export function ChallengeCard({ game }: Props) {
                                         ✍️ Spill The Truth
                                     </button>
                                 ) : (
-                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                                    <div className="flex flex-col gap-2">
                                         <textarea
                                             value={truthAnswer}
                                             onChange={(e) => setTruthAnswer(e.target.value)}
                                             placeholder="Be honest, we won't judge... much 😬"
-                                            style={{ width: '100%', padding: '12px', borderRadius: '12px', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.2)', color: 'white', resize: 'none', minHeight: '80px' }}
+                                            className="w-full p-3 rounded-xl bg-black/50 border border-white/20 text-white resize-none min-h-[80px]"
                                         />
                                         <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>
                                             {isVerifying ? "Submitting..." : "🚀 Submit & Post to Feed"}
@@ -99,7 +98,7 @@ export function ChallengeCard({ game }: Props) {
                                         1. Do The Dare ⚡
                                     </button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
-                                        <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary" style={{ border: '1px solid #8b5cf6', color: '#c4b5fd' }}>
+                                        <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary border-[#8b5cf6]! text-[#c4b5fd]!">
                                             {isVerifying ? "Verifying Onchain 🔍..." : "2. Verify My Action 🛡️"}
                                         </button>
                                     )}
@@ -109,7 +108,7 @@ export function ChallengeCard({ game }: Props) {
                             {/* Run Away button */}
                             {!isAnsweringTruth && (
                                 <button onClick={resetChallenge} className="btn-secondary">
-                                    <span className="wiggle" style={{ display: 'inline-block' }}>🐔</span> Run Away (Coward)
+                                    <span className="wiggle inline-block">🐔</span> Run Away (Coward)
                                 </button>
                             )}
                         </div>

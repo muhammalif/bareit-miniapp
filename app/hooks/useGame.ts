@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import sdk from "@farcaster/miniapp-sdk";
-import { useMiniApp } from "../providers/MiniAppProvider";
+import { useMiniApp } from "@/app/providers/MiniAppProvider";
 import {
     fetchRandomChallenge,
     ChallengeMode,

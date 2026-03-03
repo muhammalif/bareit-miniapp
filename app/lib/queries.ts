@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase } from "@/app/lib/supabase";
 
 // Type Definitions
 export type ChallengeType = 'TRUTH' | 'DARE'

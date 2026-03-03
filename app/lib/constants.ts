@@ -1,4 +1,4 @@
-import { ChallengeCategory, ChallengeDifficulty } from "./queries";
+import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 
 export const CATEGORY_MAP: Record<ChallengeCategory, { emoji: string; label: string; activeClass: string }> = {
     DEGEN: { emoji: '🎰', label: 'Degen', activeClass: 'active-degen' },
