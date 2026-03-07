@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Source_Code_Pro } from "next/font/google";
+import { Inter, Source_Code_Pro, Slackey } from "next/font/google";
 import { SafeArea } from "@/app/components/SafeArea";
 import { farcasterConfig } from "@/farcaster.config";
 import { Providers } from "@/app/providers";
@@ -35,6 +35,12 @@ const sourceCodePro = Source_Code_Pro({
   subsets: ["latin"],
 });
 
+const slackey = Slackey({
+  variable: "--font-slackey",
+  weight: "400",
+  subsets: ["latin"],
+});
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -43,7 +49,7 @@ export default function RootLayout({
   return (
     <Providers>
       <html lang="en">
-        <body className={`${inter.variable} ${sourceCodePro.variable}`}>
+        <body className={`${inter.variable} ${sourceCodePro.variable} ${slackey.variable}`}>
           <SafeArea>{children}</SafeArea>
         </body>
       </html>

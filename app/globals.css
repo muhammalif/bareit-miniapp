@@ -845,9 +845,9 @@
 /* ======= REF UX COMPONENTS (How are you today?) ======= */
 
 .ref-title {
-  font-family: var(--font-inter), sans-serif;
+  font-family: var(--font-slackey), cursive;
   font-size: 2.8rem;
-  font-weight: 900;
+  font-weight: 400;
   color: var(--ref-text);
   text-align: center;
   line-height: 1.15;
