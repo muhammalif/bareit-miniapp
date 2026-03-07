@@ -1521,8 +1521,9 @@
 }
 
 .profile-hero-name {
+  font-family: var(--font-slackey), cursive;
   font-size: 1.8rem;
-  font-weight: 900;
+  font-weight: 400;
   color: white;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
   margin-bottom: 16px;
