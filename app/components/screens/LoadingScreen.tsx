@@ -1,6 +1,3 @@
-
-
-
 export function LoadingScreen() {
     return (
         <main
@@ -9,7 +6,7 @@ export function LoadingScreen() {
 
             <div className="flex flex-col items-center z-10">
                 <div className="loading-spinner mb-6" />
-                <p className="bareit-gradient-text text-[1.1rem]">Getting ready for chaos...</p>
+                <p className="text-ref-text text-[1.1rem] font-bold">Getting ready for chaos...</p>
             </div>
         </main>
     );
