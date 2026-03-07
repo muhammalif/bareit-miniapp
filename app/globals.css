@@ -1173,12 +1173,12 @@
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(68, 57, 52, 0.06);
+  border: 1px solid rgba(68, 57, 52, 0.1);
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
+  color: rgba(68, 57, 52, 0.6);
 }
 
 .challenge-content {
@@ -1187,7 +1187,7 @@
   line-height: 1.6;
   text-align: center;
   padding: 0 8px;
-  color: white;
+  color: var(--ref-text);
 }
 
 .btn-action {
@@ -1217,14 +1217,14 @@
 .btn-secondary {
   width: 100%;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(68, 57, 52, 0.04);
+  border: 1px solid rgba(68, 57, 52, 0.1);
   border-radius: 16px;
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: rgba(255, 255, 255, 0.4);
+  color: rgba(68, 57, 52, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1232,8 +1232,8 @@
 }
 
 .btn-secondary:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.08);
+  color: var(--ref-text);
+  background: rgba(68, 57, 52, 0.08);
 }
 
 .btn-secondary:active {

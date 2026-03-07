@@ -39,7 +39,7 @@ export function ChallengeCard({ game }: Props) {
                     <div className="text-center py-5 animate-bounce">
                         <h2 className="text-[3rem] mb-4">🎉</h2>
                         <h3 className="text-[1.5rem] font-bold text-[#4ade80] mb-2">CHALLENGE CLEARED!</h3>
-                        <p className="text-white/60 mb-6">+100 XP added to your profile.</p>
+                        <p className="text-ref-text/60 mb-6">+100 XP added to your profile.</p>
                         <button onClick={resetChallenge} className="btn-action bg-white! text-black!">
                             🔄 Play Again
                         </button>
@@ -57,7 +57,7 @@ export function ChallengeCard({ game }: Props) {
                         <div className="mt-12 mb-6 text-center">
                             <span className="challenge-tag">
                                 {CATEGORY_MAP[currentChallenge.category]?.emoji} {currentChallenge.category}
-                                <span className="text-white/30 mx-1.5">•</span>
+                                <span className="text-ref-text/30 mx-1.5">•</span>
                                 {DIFFICULTY_MAP[currentChallenge.difficulty]?.emoji} {currentChallenge.difficulty}
                             </span>
                         </div>
@@ -84,7 +84,7 @@ export function ChallengeCard({ game }: Props) {
                                             value={truthAnswer}
                                             onChange={(e) => setTruthAnswer(e.target.value)}
                                             placeholder="Be honest, we won't judge... much 😬"
-                                            className="w-full p-3 rounded-xl bg-black/50 border border-white/20 text-white resize-none min-h-[80px]"
+                                            className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
                                         />
                                         <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>
                                             {isVerifying ? "Submitting..." : "🚀 Submit & Post to Feed"}
@@ -98,7 +98,7 @@ export function ChallengeCard({ game }: Props) {
                                         1. Do The Dare ⚡
                                     </button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
-                                        <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary border-[#8b5cf6]! text-[#c4b5fd]!">
+                                        <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">
                                             {isVerifying ? "Verifying Onchain 🔍..." : "2. Verify My Action 🛡️"}
                                         </button>
                                     )}
