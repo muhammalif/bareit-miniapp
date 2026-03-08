@@ -8,7 +8,7 @@ interface Props {
 export function ProfileScreen({ profile }: Props) {
     const { userProfile, leaderboard, isLoading } = profile;
 
-    const avatarUrl = userProfile?.avatar_url;
+    const avatarUrl = userProfile?.pfp_url;
 
     return (
         <main className="flex flex-col min-h-screen relative overflow-hidden" style={{ background: 'var(--ref-bg-warm)' }}>
@@ -39,13 +39,18 @@ export function ProfileScreen({ profile }: Props) {
 
                     {/* Username */}
                     <h1 className="profile-hero-name slide-up">
-                        {isLoading ? '...' : `@${userProfile?.username || 'anonymous'}`}
+                        {isLoading ? '...' : userProfile?.display_name || `@${userProfile?.username || 'anonymous'}`}
                     </h1>
+                    {userProfile?.display_name && (
+                        <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.4)', marginTop: '4px' }} className="slide-up">
+                            @{userProfile.username}
+                        </p>
+                    )}
 
                     {/* Stats bar — overlaid at bottom of hero */}
                     <div className="profile-stats-bar slide-up-1">
                         <div className="profile-stat-cell profile-stat-xp">
-                            <span className="profile-stat-big">{userProfile?.xp || 0}</span>
+                            <span className="profile-stat-big">{userProfile?.total_xp || 0}</span>
                             <span className="profile-stat-label">Total XP</span>
                         </div>
                         <div className="profile-stat-divider" />
@@ -55,8 +60,8 @@ export function ProfileScreen({ profile }: Props) {
                         </div>
                         <div className="profile-stat-divider" />
                         <div className="profile-stat-cell">
-                            <span className="profile-stat-medium">{userProfile?.games_played || 0}</span>
-                            <span className="profile-stat-label">Games</span>
+                            <span className="profile-stat-medium">🔥 {userProfile?.streak_count || 0}</span>
+                            <span className="profile-stat-label">Streak</span>
                         </div>
                     </div>
                 </div>
@@ -92,7 +97,7 @@ export function ProfileScreen({ profile }: Props) {
                                         {isCurrentUser && <span className="lb-you-badge">YOU</span>}
                                     </div>
                                     <div className="lb-xp">
-                                        <span className="font-bold text-ref-orange">{entry.xp}</span>
+                                        <span className="font-bold text-ref-orange">{entry.total_xp}</span>
                                         <span className="text-[0.6rem] text-ref-text/40">XP</span>
                                     </div>
                                 </div>

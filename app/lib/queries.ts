@@ -49,31 +49,31 @@ export async function fetchRandomChallenge(
 }
 
 /**
- * Fetch user profile by FID
+ * Fetch user profile by FID from profiles table
  */
-export async function fetchUserProfile(fid: number): Promise<{ xp: number; games_played: number } | null> {
+export async function fetchUserProfile(fid: number): Promise<{ total_xp: number; streak_count: number; display_name?: string } | null> {
     const { data, error } = await supabase
-        .from('users')
-        .select('xp, games_played')
+        .from('profiles')
+        .select('total_xp, streak_count, display_name')
         .eq('fid', fid)
         .single()
 
     if (error) {
         console.warn('User profile not found, returning defaults')
-        return { xp: 0, games_played: 0 }
+        return { total_xp: 0, streak_count: 0 }
     }
 
-    return data as { xp: number; games_played: number }
+    return data as { total_xp: number; streak_count: number; display_name?: string }
 }
 
 /**
- * Fetch global leaderboard — top players by XP
+ * Fetch global leaderboard — top players sorted by total_xp
  */
-export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; username: string; xp: number; avatar_url?: string }[]> {
+export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; username: string; display_name?: string; total_xp: number; pfp_url?: string }[]> {
     const { data, error } = await supabase
-        .from('users')
-        .select('fid, username, xp, avatar_url')
-        .order('xp', { ascending: false })
+        .from('profiles')
+        .select('fid, username, display_name, total_xp, pfp_url')
+        .order('total_xp', { ascending: false })
         .limit(limit)
 
     if (error) {
@@ -81,5 +81,5 @@ export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; usern
         return []
     }
 
-    return (data || []) as { fid: number; username: string; xp: number; avatar_url?: string }[]
+    return (data || []) as { fid: number; username: string; display_name?: string; total_xp: number; pfp_url?: string }[]
 }

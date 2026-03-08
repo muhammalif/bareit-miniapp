@@ -14,7 +14,7 @@ export function useProfile() {
 
     const fid = context?.user?.fid;
     const username = context?.user?.username || "degen";
-    const avatarUrl = context?.user?.pfpUrl;
+    const avatarUrl = context?.user?.pfpUrl; // From Farcaster SDK (always fresh)
 
     const loadData = useCallback(async () => {
         setIsLoading(true);
@@ -24,23 +24,25 @@ export function useProfile() {
                 fetchLeaderboard(20),
             ]);
 
-            // Build user profile
+            // Build user profile — avatar from SDK, data from Supabase
             setUserProfile({
                 fid: fid || 0,
                 username,
-                avatar_url: avatarUrl,
-                xp: profileData?.xp || 0,
-                games_played: profileData?.games_played || 0,
+                display_name: profileData?.display_name,
+                pfp_url: avatarUrl, // SDK avatar for current user
+                total_xp: profileData?.total_xp || 0,
+                streak_count: profileData?.streak_count || 0,
             });
 
-            // Map leaderboard with ranks
+            // Map leaderboard with ranks — avatar from Supabase for other users
             setLeaderboard(
                 lbData.map((entry, i) => ({
                     rank: i + 1,
                     fid: entry.fid,
                     username: entry.username,
-                    xp: entry.xp,
-                    avatar_url: entry.avatar_url,
+                    display_name: entry.display_name,
+                    total_xp: entry.total_xp,
+                    pfp_url: entry.pfp_url,
                 }))
             );
         } catch (error) {

@@ -14,15 +14,17 @@ export interface LeaderboardEntry {
     rank: number;
     fid: number;
     username: string;
-    xp: number;
-    avatar_url?: string;
+    display_name?: string;
+    total_xp: number;
+    pfp_url?: string;
 }
 
 export interface UserProfile {
     fid: number;
     username: string;
-    avatar_url?: string;
-    xp: number;
-    games_played: number;
+    display_name?: string;
+    pfp_url?: string;
+    total_xp: number;
+    streak_count: number;
     rank?: number;
 }

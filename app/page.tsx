@@ -21,8 +21,8 @@ export default function Home() {
       <FloatingNavButton
         activeTab={activeTab}
         onSwitch={setActiveTab}
-        avatarUrl={profile.userProfile?.avatar_url}
-        xp={profile.userProfile?.xp}
+        avatarUrl={profile.userProfile?.pfp_url}
+        xp={profile.userProfile?.total_xp}
       />
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
