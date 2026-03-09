@@ -875,48 +875,76 @@
   margin-bottom: 20px;
 }
 
+/* ======= PICK CARDS (typography-first, emoji as accent) ======= */
+
+.pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 20px;
+}
+
+.pick-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--ref-gray);
+  border: none;
+  border-left: 4px solid transparent;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  text-align: left;
+}
+
+.pick-card:active {
+  transform: scale(0.97);
+}
+
+.pick-card.pick-active {
+  background: var(--ref-white);
+  border-left-color: var(--ref-orange);
+  box-shadow: 0 4px 16px rgba(241, 151, 113, 0.12);
+}
+
+.pick-emoji {
+  flex-shrink: 0;
+}
+
+.pick-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pick-label {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ref-text);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.pick-tagline {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ref-text);
+  opacity: 0.5;
+}
+
+.pick-active .pick-label {
+  color: var(--ref-orange);
+}
+
+/* Keep old ref-card for backward compat, but hide the old circular pattern */
 .ref-card-container {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-}
-
-.ref-card {
-  width: 180px;
-  height: 180px;
-  border-radius: 36px;
-  background: var(--ref-gray);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
-  box-shadow:
-    inset 0 0 0 0 transparent,
-    0 10px 20px rgba(0, 0, 0, 0.03);
-  /* very soft outer shadow */
-  border: 4px solid transparent;
-}
-
-.ref-card.active {
-  background: var(--ref-white);
-  border-color: var(--ref-orange);
-  transform: translateY(-8px) scale(1.02);
-  box-shadow:
-    0 16px 30px rgba(241, 151, 113, 0.15);
-  /* Orange tinted drop shadow */
-}
-
-/* For inner emoji to pop like the 3D ball */
-.ref-card .emoji-3d {
-  font-size: 5.5rem;
-  filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.1));
-  transition: transform 0.3s ease;
-}
-
-.ref-card.active .emoji-3d {
-  transform: scale(1.1);
 }
 
 .ref-card-label {

@@ -77,7 +77,7 @@ export function ChallengeCard({ game }: Props) {
                                 /* TRUTH ACTIONS */
                                 !isAnsweringTruth ? (
                                     <button onClick={() => setIsAnsweringTruth(true)} className={`btn-action ${actionClass}`}>
-                                        ✍️ Spill The Truth
+                                        Spill The Truth
                                     </button>
                                 ) : (
                                     <div className="flex flex-col gap-2">
@@ -91,7 +91,7 @@ export function ChallengeCard({ game }: Props) {
                                             className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
                                         />
                                         <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>
-                                            {isVerifying ? "Submitting..." : "🚀 Submit & Post to Feed"}
+                                            {isVerifying ? "Submitting..." : "Submit & Post to Feed"}
                                         </button>
                                     </div>
                                 )
@@ -99,7 +99,7 @@ export function ChallengeCard({ game }: Props) {
                                 /* DARE ACTIONS */
                                 <>
                                     <button onClick={handleDareAction} className={`btn-action ${actionClass}`}>
-                                        1. Do The Dare ⚡
+                                        1. Do The Dare
                                     </button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
                                         <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">

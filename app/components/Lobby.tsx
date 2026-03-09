@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
+import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP } from "@/app/lib/constants";
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 import type { GameState } from "@/app/hooks/useGame";
 import { ChevronLeft } from "lucide-react";
@@ -32,16 +32,6 @@ export function Lobby({ game }: Props) {
         }
     }, [hasPlayedBefore]);
 
-    const CATEGORY_LABELS: Record<string, string> = {
-        DEGEN: 'Degen', BUILDER: 'Builder', SOCIAL: 'Social', CHAOS: 'Chaos',
-    };
-    const DIFFICULTY_LABELS: Record<string, string> = {
-        EASY: 'Chill', MEDIUM: 'Spicy', HARD: 'Unhinged',
-    };
-    const MODE_LABELS: Record<string, string> = {
-        SOLO: 'Self-Roast', SOCIAL: 'Chaos Dealer',
-    };
-
     const handleBack = () => {
         if (step === 2) setStep(1);
         if (step === 3) setStep(2);
@@ -54,12 +44,13 @@ export function Lobby({ game }: Props) {
 
                 {/* ===== FORK SCREEN ===== */}
                 {step === 'fork' && (
-                    // /extract L-4: Uses .fork-btn-secondary CSS class instead of Tailwind !important overrides
                     <div className="slide-up flex flex-col items-center gap-6 px-5">
                         <h1 className="ref-title mb-4">Ready for more?</h1>
                         <p className="text-[1.1rem] text-ref-text text-center font-semibold mb-6">
                             Last vibes: <br />
-                            <span className="text-ref-orange">{MODE_LABELS[mode]} · {CATEGORY_LABELS[category]} · {DIFFICULTY_LABELS[difficulty]}</span>
+                            <span className="text-ref-orange">
+                                {MODE_MAP[mode]?.label} · {CATEGORY_MAP[category]?.label} · {DIFFICULTY_MAP[difficulty]?.label}
+                            </span>
                         </p>
 
                         <button
@@ -82,30 +73,32 @@ export function Lobby({ game }: Props) {
                 {/* ===== STEP 1: Choose Your Vibe ===== */}
                 {step === 1 && (
                     <div className="slide-up step-container">
-                        <h1 className="ref-title">Choose Your Vibe?</h1>
+                        <h1 className="ref-title">Choose Your Vibe</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '24px' }}>
-                            {/* Option 1: SOLO */}
-                            <div className="ref-card-container scroll-item">
-                                <button
-                                    onClick={() => setMode('SOLO')}
-                                    className={`ref-card ${mode === 'SOLO' ? 'active' : ''}`}
-                                >
-                                    <AnimatedIcon emoji="🪞" animation="pulse" isActive={mode === 'SOLO'} />
-                                </button>
-                                <span className="ref-card-label">Self-Roast</span>
-                            </div>
-
-                            {/* Option 2: SOCIAL */}
-                            <div className="ref-card-container scroll-item">
-                                <button
-                                    onClick={() => setMode('SOCIAL')}
-                                    className={`ref-card ${mode === 'SOCIAL' ? 'active' : ''}`}
-                                >
-                                    <AnimatedIcon emoji="⚔️" animation="swing" isActive={mode === 'SOCIAL'} />
-                                </button>
-                                <span className="ref-card-label">Chaos Dealer</span>
-                            </div>
+                        <div className="pick-list">
+                            {(['SOLO', 'SOCIAL'] as const).map((m) => {
+                                const cfg = MODE_MAP[m];
+                                const isActive = mode === m;
+                                return (
+                                    <button
+                                        key={m}
+                                        onClick={() => setMode(m)}
+                                        className={`pick-card ${isActive ? 'pick-active' : ''}`}
+                                    >
+                                        <AnimatedIcon
+                                            emoji={cfg.emoji}
+                                            animation={cfg.animation as AnimationType}
+                                            isActive={isActive}
+                                            size="2rem"
+                                            className="pick-emoji"
+                                        />
+                                        <div className="pick-text">
+                                            <span className="pick-label">{cfg.label}</span>
+                                            <span className="pick-tagline">{cfg.tagline}</span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
                         </div>
                     </div>
                 )}
@@ -116,26 +109,30 @@ export function Lobby({ game }: Props) {
                         <button className="lobby-back-btn" onClick={handleBack}>
                             <ChevronLeft size={20} /> Back
                         </button>
-                        <h1 className="ref-title">Pick your poison?</h1>
+                        <h1 className="ref-title">Pick your poison</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '16px' }}>
+                        <div className="pick-list">
                             {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
                                 const cfg = CATEGORY_MAP[cat];
                                 const isActive = category === cat;
                                 return (
-                                    <div key={cat} className="ref-card-container scroll-item">
-                                        <button
-                                            onClick={() => setCategory(cat)}
-                                            className={`ref-card ${isActive ? 'active' : ''}`}
-                                        >
-                                            <AnimatedIcon
-                                                emoji={cfg.emoji}
-                                                animation={cfg.animation as AnimationType}
-                                                isActive={isActive}
-                                            />
-                                        </button>
-                                        <span className="ref-card-label">{cfg.label}</span>
-                                    </div>
+                                    <button
+                                        key={cat}
+                                        onClick={() => setCategory(cat)}
+                                        className={`pick-card ${isActive ? 'pick-active' : ''}`}
+                                    >
+                                        <AnimatedIcon
+                                            emoji={cfg.emoji}
+                                            animation={cfg.animation as AnimationType}
+                                            isActive={isActive}
+                                            size="2rem"
+                                            className="pick-emoji"
+                                        />
+                                        <div className="pick-text">
+                                            <span className="pick-label">{cfg.label}</span>
+                                            <span className="pick-tagline">{cfg.tagline}</span>
+                                        </div>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -150,24 +147,28 @@ export function Lobby({ game }: Props) {
                         </button>
                         <h1 className="ref-title">How brave are you?</h1>
 
-                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '16px' }}>
+                        <div className="pick-list">
                             {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
                                 const cfg = DIFFICULTY_MAP[diff];
                                 const isActive = difficulty === diff;
                                 return (
-                                    <div key={diff} className="ref-card-container scroll-item">
-                                        <button
-                                            onClick={() => setDifficulty(diff)}
-                                            className={`ref-card ${isActive ? 'active' : ''}`}
-                                        >
-                                            <AnimatedIcon
-                                                emoji={cfg.emoji}
-                                                animation={cfg.animation as AnimationType}
-                                                isActive={isActive}
-                                            />
-                                        </button>
-                                        <span className="ref-card-label">{cfg.label}</span>
-                                    </div>
+                                    <button
+                                        key={diff}
+                                        onClick={() => setDifficulty(diff)}
+                                        className={`pick-card ${isActive ? 'pick-active' : ''}`}
+                                    >
+                                        <AnimatedIcon
+                                            emoji={cfg.emoji}
+                                            animation={cfg.animation as AnimationType}
+                                            isActive={isActive}
+                                            size="2rem"
+                                            className="pick-emoji"
+                                        />
+                                        <div className="pick-text">
+                                            <span className="pick-label">{cfg.label}</span>
+                                            <span className="pick-tagline">{cfg.tagline}</span>
+                                        </div>
+                                    </button>
                                 );
                             })}
                         </div>
@@ -186,7 +187,7 @@ export function Lobby({ game }: Props) {
                     )}
                     {step === 3 && (
                         <button onClick={handleStartGame} disabled={isLoadingGame} className="btn-ref-primary">
-                            {isLoadingGame ? loadingMsg : "Let's Go! 🔥"}
+                            {isLoadingGame ? loadingMsg : "Let's Go!"}
                         </button>
                     )}
                 </div>

@@ -1,16 +1,21 @@
 import { ChallengeCategory, ChallengeDifficulty } from "@/app/lib/queries";
 
-export const CATEGORY_MAP: Record<ChallengeCategory, { emoji: string; label: string; activeClass: string; animation: string }> = {
-    DEGEN: { emoji: '🎰', label: 'Degen', activeClass: 'active-degen', animation: 'bounce' },
-    BUILDER: { emoji: '💻', label: 'Builder', activeClass: 'active-builder', animation: 'rock' },
-    SOCIAL: { emoji: '📢', label: 'Social', activeClass: 'active-social', animation: 'pop' },
-    CHAOS: { emoji: '🌪️', label: 'Chaos', activeClass: 'active-chaos', animation: 'spin' },
+export const CATEGORY_MAP: Record<ChallengeCategory, { emoji: string; label: string; tagline: string; activeClass: string; animation: string }> = {
+    DEGEN: { emoji: '🎰', label: 'Degen', tagline: 'Ape in, no regrets', activeClass: 'active-degen', animation: 'bounce' },
+    BUILDER: { emoji: '💻', label: 'Builder', tagline: 'Ship or get shipped', activeClass: 'active-builder', animation: 'rock' },
+    SOCIAL: { emoji: '📢', label: 'Social', tagline: 'Main character energy', activeClass: 'active-social', animation: 'pop' },
+    CHAOS: { emoji: '🌪️', label: 'Chaos', tagline: 'No rules, only vibes', activeClass: 'active-chaos', animation: 'spin' },
 };
 
-export const DIFFICULTY_MAP: Record<ChallengeDifficulty, { emoji: string; label: string; activeClass: string; animation: string }> = {
-    EASY: { emoji: '😇', label: 'Chill', activeClass: 'active-easy', animation: 'wave' },
-    MEDIUM: { emoji: '🔥', label: 'Spicy', activeClass: 'active-medium', animation: 'flicker' },
-    HARD: { emoji: '💀', label: 'Unhinged', activeClass: 'active-hard', animation: 'shake' },
+export const DIFFICULTY_MAP: Record<ChallengeDifficulty, { emoji: string; label: string; tagline: string; activeClass: string; animation: string }> = {
+    EASY: { emoji: '😇', label: 'Chill', tagline: 'Warm-up round', activeClass: 'active-easy', animation: 'wave' },
+    MEDIUM: { emoji: '🔥', label: 'Spicy', tagline: 'Things get real', activeClass: 'active-medium', animation: 'flicker' },
+    HARD: { emoji: '💀', label: 'Unhinged', tagline: 'No turning back', activeClass: 'active-hard', animation: 'shake' },
+};
+
+export const MODE_MAP: Record<string, { emoji: string; label: string; tagline: string; animation: string }> = {
+    SOLO: { emoji: '🪞', label: 'Self-Roast', tagline: 'Face your own chaos', animation: 'pulse' },
+    SOCIAL: { emoji: '⚔️', label: 'Chaos Dealer', tagline: 'Drag your friends in', animation: 'swing' },
 };
 
 export const LOADING_MESSAGES = [
