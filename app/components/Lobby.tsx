@@ -54,6 +54,7 @@ export function Lobby({ game }: Props) {
 
                 {/* ===== FORK SCREEN ===== */}
                 {step === 'fork' && (
+                    // /extract L-4: Uses .fork-btn-secondary CSS class instead of Tailwind !important overrides
                     <div className="slide-up flex flex-col items-center gap-6 px-5">
                         <h1 className="ref-title mb-4">Ready for more?</h1>
                         <p className="text-[1.1rem] text-ref-text text-center font-semibold mb-6">
@@ -71,7 +72,7 @@ export function Lobby({ game }: Props) {
 
                         <button
                             onClick={() => setStep(1)}
-                            className="btn-ref-primary bg-ref-gray! text-ref-text! shadow-none!"
+                            className="fork-btn fork-btn-secondary"
                         >
                             New Vibes
                         </button>
@@ -83,7 +84,7 @@ export function Lobby({ game }: Props) {
                     <div className="slide-up step-container">
                         <h1 className="ref-title">Choose Your Vibe?</h1>
 
-                        <div className="horizontal-scroll-container p-5! gap-6!">
+                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '24px' }}>
                             {/* Option 1: SOLO */}
                             <div className="ref-card-container scroll-item">
                                 <button
@@ -117,7 +118,7 @@ export function Lobby({ game }: Props) {
                         </button>
                         <h1 className="ref-title">Pick your poison?</h1>
 
-                        <div className="horizontal-scroll-container p-5! gap-4!">
+                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '16px' }}>
                             {(['DEGEN', 'BUILDER', 'SOCIAL', 'CHAOS'] as ChallengeCategory[]).map((cat) => {
                                 const cfg = CATEGORY_MAP[cat];
                                 const isActive = category === cat;
@@ -149,7 +150,7 @@ export function Lobby({ game }: Props) {
                         </button>
                         <h1 className="ref-title">How brave are you?</h1>
 
-                        <div className="horizontal-scroll-container p-5! gap-4!">
+                        <div className="horizontal-scroll-container" style={{ padding: '8px 20px 24px', gap: '16px' }}>
                             {(['EASY', 'MEDIUM', 'HARD'] as ChallengeDifficulty[]).map((diff) => {
                                 const cfg = DIFFICULTY_MAP[diff];
                                 const isActive = difficulty === diff;

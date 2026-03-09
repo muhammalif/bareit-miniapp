@@ -38,7 +38,8 @@ export function ChallengeCard({ game }: Props) {
                 {isSuccess ? (
                     <div className="text-center py-5 animate-bounce">
                         <h2 className="text-[3rem] mb-4">🎉</h2>
-                        <h3 className="text-[1.5rem] font-bold text-[#4ade80] mb-2">CHALLENGE CLEARED!</h3>
+                        {/* /harden: use semantic color token instead of hardcoded hex */}
+                        <h3 className="text-[1.5rem] font-bold mb-2" style={{ color: 'var(--success-color)' }}>CHALLENGE CLEARED!</h3>
                         <p className="text-ref-text/60 mb-6">+100 XP added to your profile.</p>
                         <button onClick={resetChallenge} className="btn-action bg-white! text-black!">
                             🔄 Play Again
@@ -80,10 +81,13 @@ export function ChallengeCard({ game }: Props) {
                                     </button>
                                 ) : (
                                     <div className="flex flex-col gap-2">
+                                        {/* /harden H-4: aria-label ensures screen readers can identify field purpose */}
                                         <textarea
                                             value={truthAnswer}
                                             onChange={(e) => setTruthAnswer(e.target.value)}
                                             placeholder="Be honest, we won't judge... much 😬"
+                                            aria-label="Your truth answer"
+                                            aria-required="true"
                                             className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
                                         />
                                         <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>

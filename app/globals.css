@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
 @theme {
+  /* Brand tokens */
   --color-ref-orange: #F19771;
   --color-ref-white: #FFFFFF;
   --color-ref-gray: #EBEBEB;
   --color-ref-text: #443934;
   --color-ref-bg-warm: #F5E6D8;
+  /* Joy palette */
   --color-joy-yellow: #FFD93D;
   --color-joy-pink: #FF6B9D;
   --color-joy-cyan: #6EC6FF;
@@ -13,10 +15,15 @@
   --color-joy-purple: #C084FC;
   --color-joy-orange: #FF8C42;
   --color-joy-red: #FF6B6B;
+  /* Semantic game colors */
+  --color-truth: #3b82f6;
+  --color-dare: #f97316;
+  --color-success: #4ade80;
 }
 
 @layer base {
   :root {
+    /* /normalize M-3: Single canonical token set, no duplicates */
     --background: #ffffff;
     --foreground: #443934;
     --ref-orange: #F19771;
@@ -24,8 +31,6 @@
     --ref-gray: #EBEBEB;
     --ref-text: #443934;
     --ref-bg-warm: #F5E6D8;
-
-    /* keep old tokens just in case */
     --joy-yellow: #FFD93D;
     --joy-pink: #FF6B9D;
     --joy-cyan: #6EC6FF;
@@ -33,15 +38,18 @@
     --joy-purple: #C084FC;
     --joy-orange: #FF8C42;
     --joy-red: #FF6B6B;
+    /* /normalize M-2: Semantic game color tokens */
+    --truth-color: #3b82f6;
+    --dare-color: #f97316;
+    --success-color: #4ade80;
+    /* font */
+    --font-body: var(--font-plus-jakarta), var(--font-inter), sans-serif;
   }
 
-  /* Force light mode for lobby to match reference */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      /* Commenting this out to force the light theme reference globally for now */
-      /* --background: #0a0a0a; */
-      /* --foreground: #ededed; */
-    }
+  /* /normalize C-3: Light-mode only app — no dark mode conflict */
+  /* color-scheme stays light to keep browser chrome consistent */
+  html {
+    color-scheme: light;
   }
 
   html,
@@ -53,7 +61,7 @@
   body {
     color: var(--foreground);
     background: var(--background);
-    font-family: var(--font-inter), sans-serif;
+    font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -69,10 +77,42 @@
     text-decoration: none;
   }
 
-  @media (prefers-color-scheme: dark) {
-    html {
-      color-scheme: dark;
+  /* /harden C-1: Respect reduced-motion OS preference */
+  @media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
+  }
+
+  /* /harden C-2: Global focus-visible styles for keyboard navigation */
+  :focus-visible {
+    outline: 3px solid var(--ref-orange);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* Tighter focus ring for pill/circular elements */
+  .ref-card:focus-visible,
+  .floating-avatar-only:focus-visible {
+    outline-offset: 4px;
+    border-radius: 50%;
+  }
+
+  button:focus-visible,
+  .btn-ref-primary:focus-visible,
+  .btn-cta:focus-visible,
+  .fork-btn:focus-visible,
+  .cat-pill:focus-visible,
+  .diff-card:focus-visible,
+  .mode-card:focus-visible {
+    outline: 3px solid var(--ref-orange);
+    outline-offset: 3px;
   }
 }
 
@@ -108,19 +148,11 @@
 
 
 
+/* /animate H-1: Replaced elastic easing with confident expo-out */
 @keyframes bounce-in {
   0% {
     opacity: 0;
-    transform: scale(0.3) translateY(30px);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1.05) translateY(-5px);
-  }
-
-  70% {
-    transform: scale(0.95) translateY(2px);
+    transform: scale(0.85) translateY(20px);
   }
 
   100% {
@@ -413,6 +445,7 @@
   margin-bottom: 4px;
 }
 
+/* /harden M-6: Increased touch target to meet 44px minimum */
 .btn-back {
   display: inline-flex;
   align-items: center;
@@ -423,7 +456,8 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 0;
+  padding: 12px 8px;
+  min-height: 44px;
   transition: color 0.2s ease;
 }
 
@@ -496,20 +530,15 @@
   min-height: 100vh;
 }
 
+/* /colorize H-2: Replaced gradient text with solid brand color — intentional, not decorative */
 .bareit-title {
   font-size: 2.8rem;
   font-weight: 800;
-  background: linear-gradient(135deg, #FFD93D, #FF6B9D, #C084FC);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--ref-orange);
 }
 
 .bareit-gradient-text {
-  background: linear-gradient(135deg, #FFD93D, #FF6B9D, #C084FC);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: var(--ref-orange);
   font-weight: 700;
 }
 
@@ -596,9 +625,9 @@
   }
 }
 
-/* ---- Selection bounce (plays once on tap) ---- */
+/* /animate M-4: Replaced elastic easing with punchy but controlled expo-out */
 .anim-select-bounce {
-  animation: anim-bounce-select 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  animation: anim-bounce-select 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 @keyframes anim-bounce-select {
@@ -606,16 +635,8 @@
     transform: scale(1);
   }
 
-  30% {
-    transform: scale(1.35);
-  }
-
-  50% {
-    transform: scale(0.85);
-  }
-
-  70% {
-    transform: scale(1.15);
+  40% {
+    transform: scale(1.25);
   }
 
   100% {
@@ -1124,6 +1145,7 @@
 
 /* ======= CHALLENGE CARD ======= */
 
+/* /animate H-1: Replaced elastic cubic-bezier with ease-out-expo; /normalize M-2: using color tokens */
 .challenge-card {
   width: 100%;
   max-width: 380px;
@@ -1131,17 +1153,17 @@
   padding: 24px;
   position: relative;
   overflow: hidden;
-  animation: bounce-in 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) forwards;
+  animation: bounce-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .challenge-card.truth-card {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.05));
-  border: 2px solid rgba(96, 165, 250, 0.4);
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(139, 92, 246, 0.08));
+  border: 2px solid rgba(59, 130, 246, 0.35);
 }
 
 .challenge-card.dare-card {
-  background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.1), rgba(236, 72, 153, 0.05));
-  border: 2px solid rgba(251, 146, 60, 0.4);
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.2), rgba(239, 68, 68, 0.08));
+  border: 2px solid rgba(249, 115, 22, 0.35);
 }
 
 .challenge-header {
@@ -1160,12 +1182,13 @@
   gap: 8px;
 }
 
+/* /normalize M-2: Using semantic color tokens */
 .challenge-header.truth-header {
-  background: #3b82f6;
+  background: var(--truth-color);
 }
 
 .challenge-header.dare-header {
-  background: #f97316;
+  background: var(--dare-color);
 }
 
 .challenge-tag {
@@ -1206,12 +1229,13 @@
   transform: scale(0.95);
 }
 
+/* /normalize M-2: Using semantic color tokens */
 .btn-action.truth-action {
-  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  background: var(--truth-color);
 }
 
 .btn-action.dare-action {
-  background: linear-gradient(135deg, #f97316, #ef4444);
+  background: var(--dare-color);
 }
 
 .btn-secondary {
@@ -1378,90 +1402,8 @@
   font-weight: 700;
 }
 
-/* ======= BOTTOM TABS ======= */
-
-.bottom-tabs {
-  position: fixed;
-  bottom: 16px;
-  left: 16px;
-  right: 16px;
-  z-index: 100;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  padding: 8px 16px;
-  background: rgba(241, 151, 113, 0.85);
-  /* F19771 transparent */
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 8px 32px rgba(241, 151, 113, 0.2);
-}
-
-.tab-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 8px 20px;
-  border-radius: 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  color: rgba(255, 255, 255, 0.3);
-}
-
-.tab-item:active {
-  transform: scale(0.9);
-}
-
-.tab-item .tab-emoji {
-  font-size: 1.4rem;
-  transition: transform 0.3s ease;
-}
-
-.tab-avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.15);
-  transition: all 0.3s ease;
-}
-
-.tab-avatar-active {
-  border-color: #FFD93D;
-  transform: scale(1.1);
-}
-
-.tab-item .tab-label {
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.tab-item.tab-active {
-  color: white;
-}
-
-.tab-item.tab-active .tab-emoji {
-  transform: scale(1.15);
-}
-
-.tab-indicator {
-  position: absolute;
-  bottom: 2px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 20px;
-  height: 3px;
-  border-radius: 3px;
-  background: linear-gradient(135deg, #FFD93D, #FF6B9D, #C084FC);
-}
+/* /distill L-3: Removed unused .bottom-tabs CSS block (~80 lines)
+   App uses FloatingNavButton for navigation, not a tab bar. */
 
 /* ======= PROFILE HERO ======= */
 
@@ -1640,13 +1582,14 @@
   color: var(--ref-text);
 }
 
+/* /colorize H-2: Solid brand color instead of gradient text */
 .lb-you-badge {
   font-size: 0.55rem;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 6px;
-  background: linear-gradient(135deg, #FFD93D, #FF8C42);
-  color: #000;
+  background: var(--ref-orange);
+  color: white;
   letter-spacing: 0.05em;
 }
 
@@ -1701,16 +1644,22 @@
   }
 }
 
+/* /polish L-2: Fixed skeleton colors for light-theme leaderboard context */
 .skeleton-block {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(68, 57, 52, 0.07);
   border-radius: 16px;
   animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
 
 .skeleton-row {
   height: 52px;
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(68, 57, 52, 0.07);
   border-radius: 14px;
   animation: skeleton-pulse 1.5s ease-in-out infinite;
   margin-bottom: 6px;
+}
+
+/* Dark context skeletons (for dark-bg screens) */
+.skeleton-dark {
+  background: rgba(255, 255, 255, 0.06);
 }

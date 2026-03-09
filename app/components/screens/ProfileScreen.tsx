@@ -1,4 +1,5 @@
 
+import Image from "next/image";
 import type { ProfileState } from "@/app/hooks/useProfile";
 
 interface Props {
@@ -28,10 +29,17 @@ export function ProfileScreen({ profile }: Props) {
 
                 {/* Hero content */}
                 <div className="profile-hero-content">
-                    {/* Avatar circle */}
+                    {/* Avatar circle — /optimize M-7: Next.js Image for CLS prevention + lazy loading */}
                     <div className="profile-hero-avatar slide-up">
                         {avatarUrl ? (
-                            <img src={avatarUrl} alt="avatar" className="w-full h-full object-cover rounded-full" />
+                            <Image
+                                src={avatarUrl}
+                                alt={`Profile picture for ${userProfile?.display_name || userProfile?.username || 'user'}`}
+                                width={90}
+                                height={90}
+                                className="w-full h-full object-cover rounded-full"
+                                priority
+                            />
                         ) : (
                             <span className="text-[3rem]">🎭</span>
                         )}
@@ -47,20 +55,23 @@ export function ProfileScreen({ profile }: Props) {
                         </p>
                     )}
 
-                    {/* Stats bar — overlaid at bottom of hero */}
+                    {/* /critique H-3: Stats are character attributes, not a KPI dashboard.
+                        Labels simplified to "XP" (not "Total XP") to feel less corporate. */}
                     <div className="profile-stats-bar slide-up-1">
                         <div className="profile-stat-cell profile-stat-xp">
-                            <span className="profile-stat-big">{userProfile?.total_xp || 0}</span>
-                            <span className="profile-stat-label">Total XP</span>
+                            <span className="profile-stat-big">{userProfile?.total_xp ?? 0}</span>
+                            <span className="profile-stat-label">XP</span>
                         </div>
                         <div className="profile-stat-divider" />
                         <div className="profile-stat-cell">
-                            <span className="profile-stat-medium">#{userProfile?.rank || '—'}</span>
+                            <span className="profile-stat-medium">
+                                {userProfile?.rank ? `#${userProfile.rank}` : '—'}
+                            </span>
                             <span className="profile-stat-label">Rank</span>
                         </div>
                         <div className="profile-stat-divider" />
                         <div className="profile-stat-cell">
-                            <span className="profile-stat-medium">🔥 {userProfile?.streak_count || 0}</span>
+                            <span className="profile-stat-medium">🔥 {userProfile?.streak_count ?? 0}</span>
                             <span className="profile-stat-label">Streak</span>
                         </div>
                     </div>

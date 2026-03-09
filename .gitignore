@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI tool directories (developer environment, not source code)
+# Re-install skills anytime: npx skills add pbakaus/impeccable
+.agent/
+.agents/
+.claude/
+.qoder/
+skills-lock.json

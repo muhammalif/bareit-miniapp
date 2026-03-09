@@ -40,10 +40,10 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                 </button>
             )}
 
-            {/* XP Badge — only on Play screen */}
+            {/* /harden H-5: Descriptive aria-label on XP badge for screen readers */}
             {isPlay && (
-                <div className="xp-badge">
-                    <span>⚡</span>
+                <div className="xp-badge" aria-label={`${xp ?? 0} XP earned`} role="status">
+                    <span aria-hidden="true">⚡</span>
                     <span>{xp ?? 0}</span>
                 </div>
             )}

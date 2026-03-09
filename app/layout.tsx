@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Source_Code_Pro, Slackey } from "next/font/google";
+import { Plus_Jakarta_Sans, Slackey } from "next/font/google";
 import { SafeArea } from "@/app/components/SafeArea";
 import { farcasterConfig } from "@/farcaster.config";
 import { Providers } from "@/app/providers";
@@ -9,6 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: farcasterConfig.miniapp.name,
     description: farcasterConfig.miniapp.description,
+    // /harden L-5: Explicit viewport prevents double-tap zoom in Farcaster WebView
     other: {
       "fc:frame": JSON.stringify({
         version: farcasterConfig.miniapp.version,
@@ -25,14 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
+export const viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+};
 
-const sourceCodePro = Source_Code_Pro({
-  variable: "--font-source-code-pro",
+// /normalize M-1: Plus Jakarta Sans — more distinctive than Inter, less AI-template feel
+// /optimize L-1: Removed Source_Code_Pro (unused, ~80KB saved)
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: "--font-plus-jakarta",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const slackey = Slackey({
@@ -49,7 +54,7 @@ export default function RootLayout({
   return (
     <Providers>
       <html lang="en">
-        <body className={`${inter.variable} ${sourceCodePro.variable} ${slackey.variable}`}>
+        <body className={`${plusJakartaSans.variable} ${slackey.variable}`}>
           <SafeArea>{children}</SafeArea>
         </body>
       </html>
