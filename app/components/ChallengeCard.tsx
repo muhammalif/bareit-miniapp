@@ -13,9 +13,15 @@ export function ChallengeCard({ game }: Props) {
         truthAnswer, setTruthAnswer,
         isVerifying,
         isSuccess,
+        mode,
+        isIncomingMode,
+        pendingTruthChallenge,
+        pendingDareChain,
         handleTruthSubmit,
         handleDareAction,
         handleVerifyDare,
+        handleChallengeFriend,
+        handlePassTheChain,
         resetChallenge,
     } = game;
 
@@ -41,6 +47,21 @@ export function ChallengeCard({ game }: Props) {
                         {/* /harden: use semantic color token instead of hardcoded hex */}
                         <h3 className="text-[1.5rem] font-bold mb-2" style={{ color: 'var(--success-color)' }}>CHALLENGE CLEARED!</h3>
                         <p className="text-ref-text/60 mb-6">+100 XP added to your profile.</p>
+                        {mode === "SOCIAL" && !isIncomingMode && isT && pendingTruthChallenge && (
+                            <button onClick={handleChallengeFriend} className="btn-action truth-action mb-3">
+                                🎯 Challenge a Friend
+                            </button>
+                        )}
+                        {mode === "SOCIAL" && !isIncomingMode && !isT && pendingDareChain && (
+                            <button onClick={handlePassTheChain} className="btn-action dare-action mb-3">
+                                🔗 Pass the Chain
+                            </button>
+                        )}
+                        {mode === "SOCIAL" && isIncomingMode && !isT && pendingDareChain && (
+                            <button onClick={handlePassTheChain} className="btn-action dare-action mb-3">
+                                🔗 Continue the Chain
+                            </button>
+                        )}
                         <button onClick={resetChallenge} className="btn-action bg-white! text-black!">
                             🔄 Play Again
                         </button>

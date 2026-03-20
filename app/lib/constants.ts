@@ -30,3 +30,8 @@ export const TAB_CONFIG = [
     { id: 'play' as const, label: 'Play', emoji: '🎮' },
     { id: 'profile' as const, label: 'Profile', emoji: '🏆' },
 ];
+
+export const DEEP_LINK_BASE = 'https://bareit-miniapp.vercel.app';
+export const SESSION_EXPIRY_HOURS = 12;
+export const XP_CHALLENGER = 50;
+export const XP_TARGET = 100;
