@@ -23,6 +23,7 @@
 # misc
 .DS_Store
 *.pem
+*.key
 
 # debug
 npm-debug.log*
@@ -48,3 +49,21 @@ next-env.d.ts
 .claude/
 .qoder/
 skills-lock.json
+
+# ==========================================
+# 🤖 AI AGENT & WEB3 SPECIFIC IGNORES
+# ==========================================
+
+# ⛓️ Web3 & Smart Contract Artifacts
+/artifacts/
+/cache/
+/cache_forge/
+/typechain/
+/typechain-types/
+/broadcast/
+*.abi
+*.bin
+
+# 🗃️ Local Databases
+*.sql
+*.sqlite
