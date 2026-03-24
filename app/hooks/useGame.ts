@@ -5,15 +5,20 @@ import sdk from "@farcaster/miniapp-sdk";
 import { useMiniApp } from "@/app/providers/MiniAppProvider";
 import {
     fetchRandomChallenge,
+    fetchChallengeContentById,
+    fetchChallenge,
+    createTruthChallenge,
+    completeTruthChallenge,
+    createDareChainEntry,
     ChallengeMode,
     ChallengeCategory,
     ChallengeDifficulty,
     Challenge,
 } from "@/app/lib/queries";
-import { AuthResponse } from "@/app/lib/types";
-import { LOADING_MESSAGES } from "@/app/lib/constants";
+import { AuthResponse, ChallengeSession } from "@/app/lib/types";
+import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET } from "@/app/lib/constants";
 
-export function useGame() {
+export function useGame(incomingChallengeId?: string | null) {
     const { context, isReady } = useMiniApp();
 
     // --- AUTH ---
@@ -34,6 +39,10 @@ export function useGame() {
     const [truthAnswer, setTruthAnswer] = useState("");
     const [isVerifying, setIsVerifying] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
+    const [incomingChallenge, setIncomingChallenge] = useState<ChallengeSession | null>(null);
+    const [isIncomingMode, setIsIncomingMode] = useState(false);
+    const [pendingTruthChallenge, setPendingTruthChallenge] = useState<ChallengeSession | null>(null);
+    const [pendingDareChain, setPendingDareChain] = useState<ChallengeSession | null>(null);
 
     // --- EFFECT: Farcaster Auth ---
     useEffect(() => {
@@ -63,6 +72,11 @@ export function useGame() {
         return () => clearInterval(interval);
     }, [isLoadingGame]);
 
+    useEffect(() => {
+        if (!incomingChallengeId || !authData?.success) return;
+        void loadIncomingChallenge(incomingChallengeId);
+    }, [incomingChallengeId, authData?.success]);
+
     // --- HANDLERS ---
 
     const handleStartGame = async () => {
@@ -80,6 +94,10 @@ export function useGame() {
                 setIsAnsweringTruth(false);
                 setTruthAnswer("");
                 setHasPlayedBefore(true);
+                setIncomingChallenge(null);
+                setIsIncomingMode(false);
+                setPendingTruthChallenge(null);
+                setPendingDareChain(null);
             } else {
                 alert("This combination is empty in the database. Try changing the difficulty or category, bro!");
             }
@@ -96,11 +114,50 @@ export function useGame() {
             alert("Bro, don't leave it blank! Scared? 🐔");
             return;
         }
+        if (!currentChallenge) return;
+        if (!authData?.user?.fid) return;
 
         setIsVerifying(true);
         try {
+            if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
+                const completed = await completeTruthChallenge(incomingChallenge.id, {
+                    targetFid: authData.user.fid,
+                    targetUsername: context?.user?.username,
+                    targetAnswer: truthAnswer.trim(),
+                });
+                if (!completed) {
+                    alert("Failed to submit challenge response.");
+                    return;
+                }
+                await sdk.actions.composeCast({
+                    text: `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`,
+                });
+                setIsSuccess(true);
+                return;
+            }
+
+            if (mode === "SOCIAL") {
+                const session = await createTruthChallenge({
+                    contentId: currentChallenge.id,
+                    category: currentChallenge.category,
+                    difficulty: currentChallenge.difficulty,
+                    challengerFid: authData.user.fid,
+                    challengerUsername: context?.user?.username,
+                    challengerAnswer: truthAnswer.trim(),
+                    xpChallenger: XP_CHALLENGER,
+                    xpTarget: XP_TARGET,
+                });
+                if (!session) {
+                    alert("Failed to create social truth session.");
+                    return;
+                }
+                setPendingTruthChallenge(session);
+                setIsSuccess(true);
+                return;
+            }
+
             await sdk.actions.composeCast({
-                text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge?.content}\nA: ${truthAnswer}\n\nDare to play? Frame: [Insert App Link Here]`,
+                text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`,
             });
             setIsSuccess(true);
         } catch (error) {
@@ -108,6 +165,39 @@ export function useGame() {
         } finally {
             setIsVerifying(false);
         }
+    };
+
+    const finalizeDareSession = async () => {
+        if (!currentChallenge || !authData?.user?.fid || mode !== "SOCIAL") return;
+
+        if (isIncomingMode && incomingChallenge?.session_type === "dare_chain") {
+            const child = await createDareChainEntry({
+                contentId: currentChallenge.id,
+                category: currentChallenge.category,
+                difficulty: currentChallenge.difficulty,
+                challengerFid: authData.user.fid,
+                challengerUsername: context?.user?.username,
+                chainRootId: incomingChallenge.chain_root_id || incomingChallenge.id,
+                parentId: incomingChallenge.id,
+                chainDepth: (incomingChallenge.chain_depth || 1) + 1,
+                xpChallenger: XP_CHALLENGER,
+                xpTarget: XP_TARGET,
+            });
+            if (child) setPendingDareChain(child);
+            return;
+        }
+
+        const root = await createDareChainEntry({
+            contentId: currentChallenge.id,
+            category: currentChallenge.category,
+            difficulty: currentChallenge.difficulty,
+            challengerFid: authData.user.fid,
+            challengerUsername: context?.user?.username,
+            chainDepth: 1,
+            xpChallenger: XP_CHALLENGER,
+            xpTarget: XP_TARGET,
+        });
+        if (root) setPendingDareChain(root);
     };
 
     const handleDareAction = () => {
@@ -122,12 +212,14 @@ export function useGame() {
                 sdk.actions.composeCast({
                     text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
                 });
+                void finalizeDareSession();
                 setIsSuccess(true);
                 break;
             case "follow":
                 sdk.actions.openUrl("https://warpcast.com/jessepollak");
                 break;
             case "none":
+                void finalizeDareSession();
                 setIsSuccess(true);
                 break;
             default:
@@ -138,7 +230,8 @@ export function useGame() {
 
     const handleVerifyDare = async () => {
         setIsVerifying(true);
-        setTimeout(() => {
+        setTimeout(async () => {
+            await finalizeDareSession();
             setIsVerifying(false);
             setIsSuccess(true);
             sdk.actions.composeCast({
@@ -147,12 +240,89 @@ export function useGame() {
         }, 2000);
     };
 
+    const handleChallengeFriend = async () => {
+        if (!pendingTruthChallenge) return;
+        try {
+            const link = `${DEEP_LINK_BASE}?challenge=${pendingTruthChallenge.id}`;
+            await sdk.actions.composeCast({
+                text: `🎯 I answered this truth. Can you handle the same one?\n\n${link}`,
+            });
+        } catch (error) {
+            console.error("Failed to compose challenge cast", error);
+        }
+    };
+
+    const handlePassTheChain = async () => {
+        if (!pendingDareChain) return;
+        try {
+            const link = `${DEEP_LINK_BASE}?challenge=${pendingDareChain.id}`;
+            await sdk.actions.composeCast({
+                text: `🔗 You're next in my dare chain. Keep it going!\n\n${link}`,
+            });
+        } catch (error) {
+            console.error("Failed to compose chain cast", error);
+        }
+    };
+
+    const loadIncomingChallenge = async (challengeId: string) => {
+        const session = await fetchChallenge(challengeId);
+        if (!session) return;
+        if (session.status === "EXPIRED") {
+            alert("This challenge has expired.");
+            return;
+        }
+        if (session.session_type === "truth_showdown" && session.status === "COMPLETED") {
+            alert("This truth challenge is already completed.");
+            return;
+        }
+
+        setMode("SOCIAL");
+        setIncomingChallenge(session);
+        setIsIncomingMode(true);
+        setIsSuccess(false);
+        setPendingTruthChallenge(null);
+        setPendingDareChain(null);
+        setIsAnsweringTruth(false);
+        setTruthAnswer("");
+
+        if (!session.content_id) {
+            alert("Invalid challenge content.");
+            return;
+        }
+
+        if (session.session_type === "truth_showdown") {
+            const truth = await fetchChallengeContentById(session.content_id);
+            if (!truth) {
+                alert("Challenge content not found.");
+                return;
+            }
+            setCurrentChallenge(truth);
+            return;
+        }
+
+        const newDare = await fetchRandomChallenge(
+            "SOCIAL",
+            session.difficulty as ChallengeDifficulty,
+            session.category as ChallengeCategory,
+            "DARE"
+        );
+        if (!newDare) {
+            alert("No follow-up dare found for this chain.");
+            return;
+        }
+        setCurrentChallenge(newDare);
+    };
+
     const handleClose = () => {
         sdk.actions.close();
     };
 
     const resetChallenge = () => {
         setCurrentChallenge(null);
+        setIncomingChallenge(null);
+        setIsIncomingMode(false);
+        setPendingTruthChallenge(null);
+        setPendingDareChain(null);
     };
 
     const username = context?.user?.username || "degen";
@@ -175,11 +345,17 @@ export function useGame() {
         truthAnswer, setTruthAnswer,
         isVerifying,
         isSuccess,
+        incomingChallenge,
+        isIncomingMode,
+        pendingTruthChallenge,
+        pendingDareChain,
         // Handlers
         handleStartGame,
         handleTruthSubmit,
         handleDareAction,
         handleVerifyDare,
+        handleChallengeFriend,
+        handlePassTheChain,
         handleClose,
         resetChallenge,
         // User

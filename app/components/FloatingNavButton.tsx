@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import type { TabId } from "@/app/lib/types";
 
 interface Props {
@@ -20,10 +21,12 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                     onClick={() => onSwitch("profile")}
                 >
                     {avatarUrl ? (
-                        <img
+                        <Image
                             src={avatarUrl}
                             alt="Profile"
                             className="floating-nav-avatar"
+                            width={44}
+                            height={44}
                         />
                     ) : (
                         <span className="floating-nav-avatar-fallback">👤</span>

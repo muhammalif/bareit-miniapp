@@ -1,4 +1,5 @@
 import { supabase } from "@/app/lib/supabase";
+import { ChallengeSession } from "@/app/lib/types";
 
 // Type Definitions
 export type ChallengeType = 'TRUTH' | 'DARE'
@@ -23,15 +24,21 @@ export interface Challenge {
 export async function fetchRandomChallenge(
     mode: ChallengeMode,
     difficulty: ChallengeDifficulty,
-    category: ChallengeCategory
+    category: ChallengeCategory,
+    challengeType?: ChallengeType
 ): Promise<Challenge | null> {
-
-    const { data, error } = await supabase
+    let query = supabase
         .from('content_library')
         .select('id, type, category, mode, difficulty, content, requirement')
         .or(`mode.eq.${mode},mode.eq.BOTH`)
         .eq('difficulty', difficulty)
         .eq('category', category)
+
+    if (challengeType) {
+        query = query.eq('type', challengeType)
+    }
+
+    const { data, error } = await query
 
     if (error) {
         console.error('Error fetching data from Supabase')
@@ -46,6 +53,21 @@ export async function fetchRandomChallenge(
     // Randomizes one result from the found list
     const randomIndex = Math.floor(Math.random() * data.length)
     return data[randomIndex] as Challenge
+}
+
+export async function fetchChallengeContentById(contentId: number): Promise<Challenge | null> {
+    const { data, error } = await supabase
+        .from('content_library')
+        .select('id, type, category, mode, difficulty, content, requirement')
+        .eq('id', contentId)
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to load challenge content by id')
+        return null
+    }
+
+    return data as Challenge
 }
 
 /**
@@ -82,4 +104,159 @@ export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; usern
     }
 
     return (data || []) as { fid: number; username: string; display_name?: string; total_xp: number; pfp_url?: string }[]
+}
+
+interface CreateTruthChallengeInput {
+    contentId: number
+    category: ChallengeCategory
+    difficulty: ChallengeDifficulty
+    challengerFid: number
+    challengerUsername?: string
+    challengerAnswer: string
+    xpChallenger: number
+    xpTarget: number
+}
+
+interface CreateDareChainEntryInput {
+    contentId: number
+    category: ChallengeCategory
+    difficulty: ChallengeDifficulty
+    challengerFid: number
+    challengerUsername?: string
+    chainRootId?: string
+    parentId?: string
+    chainDepth?: number
+    xpChallenger: number
+    xpTarget: number
+}
+
+interface CompleteTruthChallengeInput {
+    targetFid: number
+    targetUsername?: string
+    targetAnswer: string
+}
+
+export async function createTruthChallenge(input: CreateTruthChallengeInput): Promise<ChallengeSession | null> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .insert({
+            mode: 'SOCIAL',
+            session_type: 'truth_showdown',
+            content_id: input.contentId,
+            category: input.category,
+            difficulty: input.difficulty,
+            challenger_fid: input.challengerFid,
+            challenger_username: input.challengerUsername || null,
+            challenger_answer: input.challengerAnswer,
+            status: 'PENDING',
+            xp_challenger: input.xpChallenger,
+            xp_target: input.xpTarget,
+        })
+        .select('*')
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to create truth challenge', error?.message)
+        return null
+    }
+
+    return data as ChallengeSession
+}
+
+export async function createDareChainEntry(input: CreateDareChainEntryInput): Promise<ChallengeSession | null> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .insert({
+            mode: 'SOCIAL',
+            session_type: 'dare_chain',
+            content_id: input.contentId,
+            category: input.category,
+            difficulty: input.difficulty,
+            challenger_fid: input.challengerFid,
+            challenger_username: input.challengerUsername || null,
+            chain_root_id: input.chainRootId || null,
+            parent_id: input.parentId || null,
+            chain_depth: input.chainDepth || 1,
+            status: 'COMPLETED',
+            completed_at: new Date().toISOString(),
+            xp_challenger: input.xpChallenger,
+            xp_target: input.xpTarget,
+        })
+        .select('*')
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to create dare chain entry', error?.message)
+        return null
+    }
+
+    if (!input.chainRootId && data.id) {
+        const { data: updated, error: updateError } = await supabase
+            .from('challenges')
+            .update({ chain_root_id: data.id })
+            .eq('id', data.id)
+            .select('*')
+            .single()
+
+        if (!updateError && updated) {
+            return updated as ChallengeSession
+        }
+    }
+
+    return data as ChallengeSession
+}
+
+export async function fetchChallenge(challengeId: string): Promise<ChallengeSession | null> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .select('*')
+        .eq('id', challengeId)
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to fetch challenge session', error?.message)
+        return null
+    }
+
+    return data as ChallengeSession
+}
+
+export async function completeTruthChallenge(
+    id: string,
+    targetData: CompleteTruthChallengeInput
+): Promise<ChallengeSession | null> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .update({
+            target_fid: targetData.targetFid,
+            target_username: targetData.targetUsername || null,
+            target_answer: targetData.targetAnswer,
+            status: 'COMPLETED',
+            completed_at: new Date().toISOString(),
+        })
+        .eq('id', id)
+        .select('*')
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to complete truth challenge', error?.message)
+        return null
+    }
+
+    return data as ChallengeSession
+}
+
+export async function fetchChainByRoot(rootId: string): Promise<ChallengeSession[]> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .select('*')
+        .eq('chain_root_id', rootId)
+        .order('chain_depth', { ascending: true })
+
+    if (error || !data) {
+        console.warn('Failed to fetch chain by root', error?.message)
+        return []
+    }
+
+    return data as ChallengeSession[]
 }

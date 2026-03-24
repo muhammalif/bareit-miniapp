@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useGame } from "@/app/hooks/useGame";
 import { useProfile } from "@/app/hooks/useProfile";
 import { LoadingScreen } from "@/app/components/screens/LoadingScreen";
@@ -9,9 +10,11 @@ import { ProfileScreen } from "@/app/components/screens/ProfileScreen";
 import { FloatingNavButton } from "@/app/components/FloatingNavButton";
 import type { TabId } from "@/app/lib/types";
 
-export default function Home() {
+function HomeContent() {
+  const searchParams = useSearchParams();
+  const challengeId = searchParams.get("challenge");
   const [activeTab, setActiveTab] = useState<TabId>("play");
-  const game = useGame();
+  const game = useGame(challengeId);
   const profile = useProfile();
 
   if (game.isAuthLoading) return <LoadingScreen />;
@@ -27,5 +30,13 @@ export default function Home() {
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
     </>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <HomeContent />
+    </Suspense>
   );
 }
