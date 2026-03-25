@@ -1232,6 +1232,38 @@
   color: rgba(68, 57, 52, 0.6);
 }
 
+/* Mode badge — pill indicator for SOLO/SOCIAL */
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.mode-badge-solo {
+  background: rgba(68, 57, 52, 0.08);
+  color: rgba(68, 57, 52, 0.5);
+}
+
+.mode-badge-social {
+  background: rgba(139, 92, 246, 0.12);
+  color: #7c3aed;
+}
+
+/* Social mode hint text */
+.social-hint {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #7c3aed;
+  margin-top: 8px;
+  opacity: 0.7;
+}
+
 .challenge-content {
   font-size: 1.4rem;
   font-weight: 700;

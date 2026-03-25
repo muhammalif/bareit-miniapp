@@ -1,4 +1,4 @@
-import { CATEGORY_MAP, DIFFICULTY_MAP } from "@/app/lib/constants";
+import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP } from "@/app/lib/constants";
 
 import type { GameState } from "@/app/hooks/useGame";
 
@@ -82,6 +82,11 @@ export function ChallengeCard({ game }: Props) {
                                 <span className="text-ref-text/30 mx-1.5">•</span>
                                 {DIFFICULTY_MAP[currentChallenge.difficulty]?.emoji} {currentChallenge.difficulty}
                             </span>
+                            <div className="mt-2">
+                                <span className={`mode-badge ${mode === 'SOCIAL' ? 'mode-badge-social' : 'mode-badge-solo'}`}>
+                                    {MODE_MAP[mode]?.emoji} {MODE_MAP[mode]?.label}
+                                </span>
+                            </div>
                         </div>
 
                         {/* Challenge content */}
@@ -89,6 +94,13 @@ export function ChallengeCard({ game }: Props) {
                             <h2 className="challenge-content">
                                 &ldquo;{currentChallenge.content}&rdquo;
                             </h2>
+                            {mode === "SOCIAL" && (
+                                <p className="social-hint">
+                                    {isT
+                                        ? "⚔️ Your answer will be sent to a friend for showdown"
+                                        : "🔗 Complete this dare to start a chain"}
+                                </p>
+                            )}
                         </div>
 
                         {/* ACTION BLOCKS */}
@@ -112,7 +124,11 @@ export function ChallengeCard({ game }: Props) {
                                             className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
                                         />
                                         <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>
-                                            {isVerifying ? "Submitting..." : "Submit & Post to Feed"}
+                                            {isVerifying
+                                                ? "Submitting..."
+                                                : mode === "SOCIAL"
+                                                    ? "Submit & Challenge Friend"
+                                                    : "Submit & Post to Feed"}
                                         </button>
                                     </div>
                                 )
