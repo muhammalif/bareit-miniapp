@@ -10,6 +10,7 @@ import {
     createTruthChallenge,
     completeTruthChallenge,
     createDareChainEntry,
+    createSoloSession,
     ChallengeMode,
     ChallengeCategory,
     ChallengeDifficulty,
@@ -156,6 +157,17 @@ export function useGame(incomingChallengeId?: string | null) {
                 return;
             }
 
+            // SOLO MODE
+            await createSoloSession({
+                contentId: currentChallenge.id,
+                category: currentChallenge.category,
+                difficulty: currentChallenge.difficulty,
+                fid: authData.user.fid,
+                username: context?.user?.username,
+                answer: truthAnswer.trim(),
+                xpChallenger: XP_TARGET,
+            });
+
             await sdk.actions.composeCast({
                 text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`,
             });
@@ -168,7 +180,19 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const finalizeDareSession = async () => {
-        if (!currentChallenge || !authData?.user?.fid || mode !== "SOCIAL") return;
+        if (!currentChallenge || !authData?.user?.fid) return;
+
+        if (mode === "SOLO") {
+            await createSoloSession({
+                contentId: currentChallenge.id,
+                category: currentChallenge.category,
+                difficulty: currentChallenge.difficulty,
+                fid: authData.user.fid,
+                username: context?.user?.username,
+                xpChallenger: XP_TARGET,
+            });
+            return;
+        }
 
         if (isIncomingMode && incomingChallenge?.session_type === "dare_chain") {
             const child = await createDareChainEntry({

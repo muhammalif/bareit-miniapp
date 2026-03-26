@@ -2,6 +2,8 @@
 
 Analisis lengkap workflow game BareIt Mini App berdasarkan codebase di direktori `app/`.
 
+> **Last Updated:** 2026-03-26
+
 ---
 
 ## Arsitektur Umum
@@ -21,9 +23,9 @@ graph TD
 | File | Fungsi |
 |---|---|
 | [page.tsx](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/page.tsx) | Entry point, membaca `?challenge=` URL param |
-| [useGame.ts](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/hooks/useGame.ts) | Core game logic hook (367 lines) |
+| [useGame.ts](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/hooks/useGame.ts) | Core game logic hook |
 | [Lobby.tsx](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/components/Lobby.tsx) | Selection screen (mode → category → difficulty) |
-| [ChallengeCard.tsx](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/components/ChallengeCard.tsx) | Challenge display + action buttons |
+| [ChallengeCard.tsx](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/components/ChallengeCard.tsx) | Challenge display + action buttons + mode badge |
 | [IncomingChallengeScreen.tsx](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/components/screens/IncomingChallengeScreen.tsx) | Screen khusus penerima challenge (via deep link) |
 | [queries.ts](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/lib/queries.ts) | Supabase queries (CRUD challenges & profiles) |
 | [types.ts](file:///Users/macbookpro/Project/Web3/mini-app/bareit-miniapp/app/lib/types.ts) | TypeScript types (`ChallengeSession`, `AuthResponse`) |
@@ -34,7 +36,7 @@ graph TD
 ## 🪞 SOLO Mode (Self-Roast)
 
 ### Deskripsi
-Player bermain sendiri tanpa interaksi sosial. Tantangan (Truth/Dare) di-post langsung ke Farcaster feed tanpa membuat session di database.
+Player bermain sendiri. Tantangan (Truth/Dare) di-post ke Farcaster feed, dan session disimpan ke database sebagai `solo_play`. XP otomatis di-update ke profil via database trigger.
 
 ### Workflow Diagram
 
@@ -42,26 +44,28 @@ Player bermain sendiri tanpa interaksi sosial. Tantangan (Truth/Dare) di-post la
 flowchart TD
     Start["🪞 User pilih SOLO Mode"] --> Lobby["Lobby: Pilih Category & Difficulty"]
     Lobby --> Fetch["fetchRandomChallenge(SOLO, difficulty, category)"]
-    Fetch --> Card["ChallengeCard ditampilkan"]
+    Fetch --> Card["ChallengeCard ditampilkan (badge: Self-Roast)"]
     Card --> Type{"Challenge Type?"}
 
     Type -->|TRUTH| TruthBtn["User klik 'Spill The Truth'"]
     TruthBtn --> TruthInput["Input jawaban di textarea"]
     TruthInput --> TruthSubmit["handleTruthSubmit()"]
-    TruthSubmit --> CastTruth["composeCast: post Q&A ke feed"]
-    CastTruth --> Success["✅ CHALLENGE CLEARED!"]
+    TruthSubmit --> SoloSessionT["createSoloSession() → INSERT ke DB"]
+    SoloSessionT --> CastTruth["composeCast: post Q&A ke feed"]
+    CastTruth --> Success["✅ CHALLENGE CLEARED! (+100 XP)"]
 
     Type -->|DARE| DareBtn["User klik 'Do The Dare'"]
     DareBtn --> DareReq{"requirement?"}
     DareReq -->|swap| OpenUniswap["Open Uniswap"]
-    DareReq -->|cast| CastDare["composeCast: post dare ke feed → Success"]
+    DareReq -->|cast| CastDare["composeCast: post dare → finalizeDareSession()"]
     DareReq -->|follow| OpenWarpcast["Open Warpcast profile"]
-    DareReq -->|none| DareSuccess["Langsung Success"]
+    DareReq -->|none| DareFinalize["finalizeDareSession()"]
     OpenUniswap --> Verify["User klik 'Verify My Action'"]
     OpenWarpcast --> Verify
-    Verify --> VerifyWait["setTimeout 2s → composeCast → Success"]
+    Verify --> VerifyWait["setTimeout 2s → finalizeDareSession() → composeCast"]
     CastDare --> Success
-    DareSuccess --> Success
+    DareFinalize --> Success
+    VerifyWait --> Success
 
     Success --> PlayAgain["🔄 Play Again → Reset ke Lobby"]
 ```
@@ -70,33 +74,26 @@ flowchart TD
 
 1. **Lobby** → User pilih mode `SOLO`, category (`DEGEN`/`BUILDER`/`SOCIAL`/`CHAOS`), difficulty (`EASY`/`MEDIUM`/`HARD`)
 2. **Fetch** → `fetchRandomChallenge()` query Supabase `content_library` dengan filter `mode.eq.SOLO OR mode.eq.BOTH`
-3. **ChallengeCard** → Tampilkan konten challenge
+3. **ChallengeCard** → Tampilkan konten challenge dengan badge "🪞 Self-Roast"
 4. **TRUTH path:**
    - Klik "Spill The Truth" → textarea muncul
-   - Submit → `sdk.actions.composeCast()` ke Farcaster feed
-   - ⚠️ **Tidak ada session yang dibuat di database**
-   - ⚠️ **Tidak ada XP yang diberikan secara eksplisit** (hanya tampil "+100 XP" di UI)
+   - Submit → `createSoloSession()` INSERT ke DB (mode: 'SOLO', session_type: 'solo_play', status: 'COMPLETED')
+   - → `sdk.actions.composeCast()` post ke feed
+   - → Trigger `handle_challenge_xp` auto-update `profiles.total_xp` (+100 XP)
+   - Button text: "Submit & Post to Feed"
 5. **DARE path:**
    - Klik "Do The Dare" → aksi berdasarkan `requirement` (swap/cast/follow/none)
-   - Jika `swap`/`follow` → buka external URL, lalu user verify manual
-   - Verify → `setTimeout(2000ms)` → `composeCast()` → success
-   - ⚠️ **`finalizeDareSession()` hanya berjalan jika `mode === "SOCIAL"`**, jadi di SOLO mode **tidak ada dare session yang disimpan**
+   - `finalizeDareSession()` → jika `mode === "SOLO"`: panggil `createSoloSession()` INSERT ke DB
+   - → Trigger `handle_challenge_xp` auto-update `profiles.total_xp` (+100 XP)
+   - Jika `swap`/`follow` → buka external URL, verify → `setTimeout(2000ms)` (simulasi, belum onchain)
 6. **Success** → Tampilkan "CHALLENGE CLEARED!" dengan tombol "Play Again"
-
-### Key Observations — SOLO Mode
-
-> [!IMPORTANT]
-> - **Tidak ada database write** — SOLO mode tidak membuat record di tabel `challenges`
-> - **Tidak ada XP tracking** — "+100 XP" hanya tampil di UI, tidak di-update ke `profiles`
-> - **Tidak ada history** — game result tidak disimpan sama sekali
-> - **`finalizeDareSession()` di-skip** — ada guard `if (mode !== "SOCIAL") return` di line 171
 
 ---
 
 ## ⚔️ SOCIAL Mode (Chaos Dealer)
 
 ### Deskripsi
-Player membuat challenge dan mengirim ke teman via deep link. Ada 2 sub-mode: **Truth Showdown** (1v1 truth) dan **Dare Chain** (chain of dares).
+Player membuat challenge dan mengirim ke teman via deep link. Ada 2 sub-mode: **Truth Showdown** (1v1 truth) dan **Dare Chain** (chain of dares). XP juga otomatis di-update ke profil via database trigger.
 
 ### Sub-Mode: Truth Showdown
 
@@ -104,7 +101,7 @@ Player membuat challenge dan mengirim ke teman via deep link. Ada 2 sub-mode: **
 flowchart TD
     Start["⚔️ User pilih SOCIAL Mode"] --> Lobby["Lobby: Pilih Category & Difficulty"]
     Lobby --> Fetch["fetchRandomChallenge(SOCIAL, difficulty, category)"]
-    Fetch --> Card["ChallengeCard: TRUTH type"]
+    Fetch --> Card["ChallengeCard: TRUTH type (badge: Chaos Dealer)"]
     Card --> TruthBtn["User klik 'Spill The Truth'"]
     TruthBtn --> TruthInput["Input jawaban"]
     TruthInput --> Submit["handleTruthSubmit()"]
@@ -124,7 +121,8 @@ flowchart TD
     LoadContent --> IncomingScreen["IncomingChallengeScreen"]
     IncomingScreen --> FriendAnswer["Friend input jawaban"]
     FriendAnswer --> CompleteTruth["completeTruthChallenge(ID, answer)"]
-    CompleteTruth --> ComparePost["composeCast: kedua jawaban ditampilkan"]
+    CompleteTruth --> TriggerXP["Trigger: +50 XP challenger, +100 XP target"]
+    TriggerXP --> ComparePost["composeCast: kedua jawaban ditampilkan"]
     ComparePost --> FriendSuccess["✅ Success"]
 ```
 
@@ -136,6 +134,7 @@ flowchart TD
 | 2 | Target | `fetchChallenge()` | `challenges` | SELECT |
 | 3 | Target | `fetchChallengeContentById()` | `content_library` | SELECT |
 | 4 | Target | `completeTruthChallenge()` | `challenges` | UPDATE (status: COMPLETED, + target answer) |
+| 5 | Auto | `handle_challenge_xp` trigger | `profiles` | UPSERT (+50 XP challenger, +100 XP target) |
 
 ---
 
@@ -145,12 +144,13 @@ flowchart TD
 flowchart TD
     Start["⚔️ User pilih SOCIAL Mode"] --> Lobby["Lobby: Pilih Category & Difficulty"]
     Lobby --> Fetch["fetchRandomChallenge(SOCIAL, difficulty, category)"]
-    Fetch --> Card["ChallengeCard: DARE type"]
+    Fetch --> Card["ChallengeCard: DARE type (badge: Chaos Dealer)"]
     Card --> DareBtn["User klik 'Do The Dare'"]
     DareBtn --> DareAction["handleDareAction() → aksi sesuai requirement"]
     DareAction --> Finalize["finalizeDareSession()"]
     Finalize --> CreateRoot["createDareChainEntry() → INSERT (chain_depth: 1)"]
-    CreateRoot --> SelfUpdate["UPDATE chain_root_id = own ID"]
+    CreateRoot --> TriggerXP["Trigger: +50 XP challenger"]
+    TriggerXP --> SelfUpdate["UPDATE chain_root_id = own ID"]
     SelfUpdate --> PendingState["setPendingDareChain(session)"]
     PendingState --> Success["✅ CHALLENGE CLEARED!"]
     Success --> ChainBtn["🔗 Pass the Chain"]
@@ -164,7 +164,8 @@ flowchart TD
     IncomingScreen --> FriendDare["Friend klik 'Do The Dare'"]
     FriendDare --> FriendFinalize["finalizeDareSession() as child"]
     FriendFinalize --> CreateChild["createDareChainEntry(chain_depth+1, parentId, chainRootId)"]
-    CreateChild --> FriendSuccess["✅ Success"]
+    CreateChild --> ChildTriggerXP["Trigger: +50 XP chain member"]
+    ChildTriggerXP --> FriendSuccess["✅ Success"]
     FriendSuccess --> ContinueChain["🔗 Continue the Chain"]
 ```
 
@@ -173,10 +174,12 @@ flowchart TD
 | Step | Actor | Query Function | Tabel | Operasi |
 |---|---|---|---|---|
 | 1 | Initiator | `createDareChainEntry()` | `challenges` | INSERT (depth: 1, status: COMPLETED) |
-| 1b | Initiator | auto-update | `challenges` | UPDATE `chain_root_id` = own ID |
+| 1b | Auto | `handle_challenge_xp` trigger | `profiles` | UPSERT (+50 XP) |
+| 1c | Initiator | auto-update | `challenges` | UPDATE `chain_root_id` = own ID |
 | 2 | Chain member | `fetchChallenge()` | `challenges` | SELECT parent session |
 | 3 | Chain member | `fetchRandomChallenge()` | `content_library` | SELECT dare baru |
 | 4 | Chain member | `createDareChainEntry()` | `challenges` | INSERT (depth+1, parentId, rootId) |
+| 4b | Auto | `handle_challenge_xp` trigger | `profiles` | UPSERT (+50 XP) |
 
 ---
 
@@ -185,14 +188,17 @@ flowchart TD
 | Aspek | 🪞 SOLO | ⚔️ SOCIAL |
 |---|---|---|
 | **Label UI** | Self-Roast | Chaos Dealer |
-| **Database write** | ❌ Tidak ada | ✅ INSERT/UPDATE ke `challenges` |
-| **XP tracking** | ❌ Hanya UI | ✅ XP disimpan ke session (50 challenger, 100 target) |
-| **Session types** | N/A | `truth_showdown` / `dare_chain` |
+| **Mode Badge** | Abu-abu (🪞 Self-Roast) | Ungu (⚔️ Chaos Dealer) |
+| **Database write** | ✅ `createSoloSession()` → `challenges` | ✅ `createTruthChallenge()` / `createDareChainEntry()` → `challenges` |
+| **XP tracking** | ✅ 100 XP per completion (via trigger) | ✅ 50 XP challenger + 100 XP target (via trigger) |
+| **Session types** | `solo_play` | `truth_showdown` / `dare_chain` |
 | **Deep link sharing** | ❌ | ✅ via `?challenge=ID` |
 | **Multi-player** | ❌ | ✅ (challenger → target) |
-| **Truth flow** | Jawab → Post ke feed | Jawab → Simpan di DB → Kirim ke teman → Teman jawab → Bandingkan |
-| **Dare flow** | Do dare → Post ke feed | Do dare → Simpan chain → Pass ke teman → Teman dapat dare baru |
+| **Truth flow** | Jawab → Simpan ke DB → Post ke feed | Jawab → Simpan di DB → Kirim ke teman → Teman jawab → Bandingkan |
+| **Dare flow** | Do dare → Simpan ke DB → Post ke feed | Do dare → Simpan chain → Pass ke teman → Teman dapat dare baru |
 | **Content source** | `mode.eq.SOLO OR mode.eq.BOTH` | `mode.eq.SOCIAL OR mode.eq.BOTH` |
+| **Button text** | "Submit & Post to Feed" | "Submit & Challenge Friend" |
+| **Social hint** | — | "⚔️ Your answer will be sent to a friend..." / "🔗 Complete this dare to start a chain" |
 | **Post-success actions** | "Play Again" saja | "Challenge a Friend" / "Pass the Chain" + "Play Again" |
 
 ---
@@ -201,17 +207,29 @@ flowchart TD
 
 ```mermaid
 erDiagram
+    PROFILES {
+        bigint fid PK
+        string username
+        string display_name
+        string pfp_url
+        string wallet_address
+        int total_xp "auto-updated by trigger"
+        int streak_count
+        timestamp last_active
+        timestamp created_at
+    }
+
     CHALLENGES {
         uuid id PK
         string mode "SOLO | SOCIAL"
-        string session_type "truth_showdown | dare_chain | null"
+        string session_type "solo_play | truth_showdown | dare_chain"
         int content_id FK
         string category
         string difficulty
-        int challenger_fid
+        int challenger_fid FK
         string challenger_username
         string challenger_answer
-        int target_fid
+        int target_fid FK
         string target_username
         string target_answer
         uuid chain_root_id FK
@@ -219,8 +237,8 @@ erDiagram
         int chain_depth
         string status "PENDING | COMPLETED | FAILED | DECLINED | EXPIRED"
         string proof_tx_hash
-        int xp_challenger "50"
-        int xp_target "100"
+        int xp_challenger "default: 50"
+        int xp_target "default: 100"
         timestamp created_at
         timestamp completed_at
         timestamp expired_at
@@ -238,28 +256,32 @@ erDiagram
 
     CHALLENGES }o--|| CONTENT_LIBRARY : "content_id"
     CHALLENGES }o--o| CHALLENGES : "chain_root_id / parent_id"
+    CHALLENGES }o--o| PROFILES : "challenger_fid"
+    CHALLENGES }o--o| PROFILES : "target_fid"
 ```
 
 ---
 
-## ⚠️ Temuan & Catatan
+## Database Triggers & Functions
 
-> [!WARNING]
-> ### 1. SOLO Mode Tidak Menyimpan XP
-> UI menampilkan "+100 XP added to your profile" di success state, tetapi **tidak ada query yang mengupdate `profiles.total_xp`**. Ini terjadi di kedua mode (SOLO & SOCIAL).
+| Name | Type | Target | Deskripsi |
+|---|---|---|---|
+| `get_random_content()` | Function | `content_library` | Fetch challenge acak berdasarkan mode & difficulty |
+| `handle_challenge_xp()` | Function | `challenges` → `profiles` | Auto-UPSERT `profiles.total_xp` saat challenge COMPLETED |
+| `trigger_award_challenge_xp` | Trigger | `AFTER INSERT OR UPDATE ON challenges` | Menjalankan `handle_challenge_xp()` per row |
 
-> [!WARNING]
-> ### 2. SOLO Mode Tidak Punya History
-> Semua aktivitas SOLO hanya di-post ke Farcaster feed. Tidak ada record di database, sehingga player tidak bisa melihat history game sebelumnya.
+---
 
-> [!NOTE]
-> ### 3. Dare Verify Menggunakan setTimeout
-> `handleVerifyDare()` menggunakan `setTimeout(2000ms)` sebagai simulasi verifikasi. Belum ada verifikasi onchain yang sebenarnya (meskipun UI menampilkan "Verifying Onchain 🔍").
+## ⚠️ Catatan yang Masih Pending
 
 > [!NOTE]
-> ### 4. XP Values Hardcoded
-> `XP_CHALLENGER = 50`, `XP_TARGET = 100` di constants.ts. Nilai ini disimpan di session record tetapi **tidak secara otomatis ditambahkan ke `profiles.total_xp`** — kemungkinan dihandle oleh Supabase trigger/function yang belum terlihat di codebase `app/`.
+> ### 1. Dare Verify Masih Simulasi
+> `handleVerifyDare()` menggunakan `setTimeout(2000ms)`. Belum ada verifikasi onchain (menunggu smart contract). Kolom `proof_tx_hash` sudah tersedia di DB.
 
 > [!NOTE]
-> ### 5. Content Filtering
-> Challenge di-fetch dengan `mode.eq.{selected_mode} OR mode.eq.BOTH`, artinya konten berlabel `BOTH` bisa muncul di kedua mode.
+> ### 2. XP Values Hardcoded
+> `XP_CHALLENGER = 50`, `XP_TARGET = 100` di `constants.ts`. Untuk SOLO mode, player mendapat `XP_TARGET (100)` sebagai reward karena menyelesaikan sendiri.
+
+> [!NOTE]
+> ### 3. Content Filtering
+> Challenge di-fetch dengan `mode.eq.{selected_mode} OR mode.eq.BOTH`, artinya konten berlabel `BOTH` (7 dari 15 entries) bisa muncul di kedua mode.

@@ -136,6 +136,44 @@ interface CompleteTruthChallengeInput {
     targetAnswer: string
 }
 
+interface CreateSoloSessionInput {
+    contentId: number
+    category: ChallengeCategory
+    difficulty: ChallengeDifficulty
+    fid: number
+    username?: string
+    answer?: string
+    xpChallenger: number
+}
+
+export async function createSoloSession(input: CreateSoloSessionInput): Promise<ChallengeSession | null> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .insert({
+            mode: 'SOLO',
+            session_type: 'solo_play',
+            content_id: input.contentId,
+            category: input.category,
+            difficulty: input.difficulty,
+            challenger_fid: input.fid,
+            challenger_username: input.username || null,
+            challenger_answer: input.answer || null,
+            status: 'COMPLETED',
+            completed_at: new Date().toISOString(),
+            xp_challenger: input.xpChallenger,
+            xp_target: 0,
+        })
+        .select('*')
+        .single()
+
+    if (error || !data) {
+        console.warn('Failed to create solo session', error?.message)
+        return null
+    }
+
+    return data as ChallengeSession
+}
+
 export async function createTruthChallenge(input: CreateTruthChallengeInput): Promise<ChallengeSession | null> {
     const { data, error } = await supabase
         .from('challenges')
