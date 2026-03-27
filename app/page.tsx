@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { useGame } from "@/app/hooks/useGame";
 import { useProfile } from "@/app/hooks/useProfile";
@@ -16,6 +16,12 @@ function HomeContent() {
   const [activeTab, setActiveTab] = useState<TabId>("play");
   const game = useGame(challengeId);
   const profile = useProfile();
+
+  useEffect(() => {
+    if (game.isSuccess) {
+      profile.refetch();
+    }
+  }, [game.isSuccess, profile.refetch]);
 
   if (game.isAuthLoading) return <LoadingScreen />;
 

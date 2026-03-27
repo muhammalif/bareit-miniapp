@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import sdk from "@farcaster/miniapp-sdk";
 import { useMiniApp } from "@/app/providers/MiniAppProvider";
 import {
+    ensureProfileExists,
     fetchRandomChallenge,
     fetchChallengeContentById,
     fetchChallenge,
@@ -120,6 +121,13 @@ export function useGame(incomingChallengeId?: string | null) {
 
         setIsVerifying(true);
         try {
+            await ensureProfileExists(
+                authData.user.fid,
+                context?.user?.username || "degen",
+                context?.user?.displayName,
+                context?.user?.pfpUrl
+            );
+
             if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
                 const completed = await completeTruthChallenge(incomingChallenge.id, {
                     targetFid: authData.user.fid,
@@ -181,6 +189,13 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const finalizeDareSession = async () => {
         if (!currentChallenge || !authData?.user?.fid) return;
+
+        await ensureProfileExists(
+            authData.user.fid,
+            context?.user?.username || "degen",
+            context?.user?.displayName,
+            context?.user?.pfpUrl
+        );
 
         if (mode === "SOLO") {
             await createSoloSession({

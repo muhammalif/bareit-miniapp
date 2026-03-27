@@ -19,6 +19,28 @@ export interface Challenge {
 }
 
 /**
+ * Ensure user profile exists before creating challenges
+ */
+export async function ensureProfileExists(
+    fid: number,
+    username: string,
+    displayName?: string,
+    pfpUrl?: string
+) {
+    const { error } = await supabase.rpc('ensure_user_profile', {
+        p_fid: fid,
+        p_username: username,
+        p_display_name: displayName || null,
+        p_pfp_url: pfpUrl || null
+    });
+    
+    if (error) {
+        console.error("Failed to ensure profile exists:", error);
+    }
+}
+
+
+/**
  * Take one random challenge based on user selected filters
  */
 export async function fetchRandomChallenge(

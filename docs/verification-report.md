@@ -2,7 +2,7 @@
 
 Verifikasi temuan dari [game-workflow.md](./game-workflow.md) berdasarkan pengecekan **codebase + database Supabase**.
 
-> **Last Updated:** 2026-03-26 — Semua temuan telah dieksekusi dan diverifikasi.
+> **Last Updated:** 2026-03-26
 
 ---
 
@@ -11,93 +11,107 @@ Verifikasi temuan dari [game-workflow.md](./game-workflow.md) berdasarkan pengec
 Checklist temuan yang perlu dieksekusi:
 
 - [x] **XP tidak tersimpan ke profiles** (SOLO & SOCIAL)
-  - Status: ✅ Fixed
+  - Status: ✅ Fixed (trigger dibuat)
   - Solusi: Dibuat Supabase trigger `handle_challenge_xp` yang auto-UPSERT ke `profiles.total_xp` setiap `challenges` row berstatus `COMPLETED` di-INSERT atau di-UPDATE.
-  - File terkait: migration `trigger_award_challenge_xp` di database
 
 - [x] **Tidak ada history record untuk SOLO mode**
-  - Status: ✅ Fixed
-  - Solusi: Ditambah fungsi `createSoloSession()` di `queries.ts`, dan `useGame.ts` di-refactor agar SOLO Truth dan SOLO Dare menulis ke tabel `challenges` dengan `mode: 'SOLO'`, `session_type: 'solo_play'`.
-  - File terkait: `app/lib/queries.ts`, `app/hooks/useGame.ts`
+  - Status: ✅ Fixed (code ditambah)
+  - Solusi: Ditambah fungsi `createSoloSession()` di `queries.ts`, dan `useGame.ts` di-refactor agar SOLO Truth dan SOLO Dare menulis ke tabel `challenges`.
 
 - [x] **Belum ada verifikasi onchain** *(validated, menunggu smart contract)*
   - Status: ⏳ Pending — menunggu smart contract di-deploy
-  - Catatan: Kolom `proof_tx_hash` sudah tersedia di DB. `handleVerifyDare()` masih menggunakan `setTimeout(2000ms)` sebagai simulasi.
 
-- [x] **XP_CHALLENGER & XP_TARGET ada di database** *(sudah sesuai)*
-  - Status: ✅ Confirmed
-  - Catatan: Sudah ter-aggregate ke `profiles.total_xp` via trigger (lihat item #1).
+- [x] **XP_CHALLENGER & XP_TARGET ada di database** — ✅ Confirmed
 
-- [x] **Konten label BOTH muncul di kedua mode** *(sesuai desain)*
-  - Status: ✅ Confirmed
-  - Catatan: Tidak perlu aksi.
+- [x] **Konten label BOTH muncul di kedua mode** — ✅ Confirmed
 
 ---
 
-## Detail Temuan
+## 🚨 Bug Report — Temuan Baru (2026-03-26)
 
-### 1. XP Persistence — SUDAH DIPERBAIKI
+### Bug #1: SOLO & SOCIAL — INSERT ke `challenges` Gagal (Foreign Key Violation)
 
-**Masalah (sebelumnya):**
-- Tidak ada trigger/function di database untuk update `profiles.total_xp`
-- UI menampilkan "+100 XP added to your profile" tapi tidak ada write ke DB
+**Gejala:**
+- SOLO mode: XP tidak muncul di UI (FloatingNavButton & ProfileScreen) setelah submit
+- SOCIAL mode: tombol "Submit & Challenge Friend" stuck di "Submitting..."
 
-**Solusi yang diterapkan:**
-- Dibuat function `handle_challenge_xp()` + trigger `trigger_award_challenge_xp` di Supabase
-- Trigger berjalan `AFTER INSERT OR UPDATE` pada tabel `challenges`
-- Jika status = `COMPLETED`, trigger akan:
-  - UPSERT `challenger_fid` → tambah `xp_challenger` ke `profiles.total_xp`
-  - UPSERT `target_fid` → tambah `xp_target` ke `profiles.total_xp`
-- Menggunakan `ON CONFLICT (fid) DO UPDATE` sehingga otomatis membuat profile baru jika belum ada
+**Root Cause: Foreign Key Constraint**
 
----
+Terdapat error di Postgres logs:
+```
+ERROR: insert or update on table "challenges" violates foreign key constraint "challenges_challenger_fid_fkey"
+```
 
-### 2. SOLO Mode History — SUDAH DIPERBAIKI
-
-**Masalah (sebelumnya):**
-- `finalizeDareSession()` punya guard `if (mode !== "SOCIAL") return`
-- `handleTruthSubmit()` langsung `composeCast()` tanpa DB write di SOLO mode
-
-**Solusi yang diterapkan:**
-- Ditambah `createSoloSession()` di `queries.ts` — INSERT ke `challenges` dengan `mode: 'SOLO'`, `session_type: 'solo_play'`, `status: 'COMPLETED'`
-- `handleTruthSubmit()` sekarang memanggil `createSoloSession()` sebelum `composeCast()` di SOLO mode
-- `finalizeDareSession()` guard diubah: jika `mode === "SOLO"` → panggil `createSoloSession()` lalu return
-- XP SOLO: `xp_challenger = XP_TARGET (100)`, `xp_target = 0`
-
----
-
-### 3. Verifikasi Onchain — BELUM ADA
+**Penjelasan:**
+- Tabel `challenges` memiliki FK `challenger_fid → profiles.fid`
+- Tabel `profiles` saat ini memiliki **0 rows**
+- Ketika `createSoloSession()` atau `createTruthChallenge()` mencoba INSERT ke `challenges`, DB menolak karena `challenger_fid` **tidak punya parent row** di `profiles`
+- Ini menyebabkan **semua INSERT ke `challenges` gagal** — baik SOLO maupun SOCIAL
 
 **Evidence:**
-- `handleVerifyDare()` menggunakan `setTimeout(2000ms)` — hanya simulasi
-- Kolom `proof_tx_hash` di tabel `challenges` selalu NULL
-- Button text "Verifying Onchain 🔍" adalah placeholder UI
-- Menunggu smart contract di-deploy
+- `challenges` table: 0 rows
+- `profiles` table: 0 rows
+- Postgres log menunjukkan FK violation error
+
+**Solusi yang diperlukan:**
+
+- [x] **Opsi A (Recommended):** Buat auto-register profile saat pertama kali user main. Tambahkan `ensureProfileExists()` di `queries.ts` yang melakukan UPSERT ke `profiles` sebelum INSERT ke `challenges`. Ini bisa dipanggil di awal `handleTruthSubmit()` dan `finalizeDareSession()`.
+  - **Status:** ✅ Fixed (Diimplementasikan via Supabase RPC `ensure_user_profile` untuk bypass RLS dan otomatis register profil sebelun challenge disimpan).
+
+- [ ] **Opsi B:** Drop FK constraint `challenges_challenger_fid_fkey` dan `challenges_target_fid_fkey`. Ini memungkinkan INSERT tanpa profile, tapi mengorbankan data integrity.
 
 ---
 
-### 4. XP_CHALLENGER & XP_TARGET di Database
+### Bug #2: XP Tidak Muncul di UI Setelah Challenge
 
-| Kolom | Type | Default | Sumber di Code |
+**Gejala:**
+- Setelah menyelesaikan challenge, XP di FloatingNavButton dan ProfileScreen tetap 0
+
+**Root Cause: `useProfile` Tidak Refetch Setelah Challenge Selesai**
+
+**Penjelasan:**
+- `useProfile.ts` hanya fetch data **saat mount** (via `useEffect`)
+- Ada fungsi `refetch()` yang di-expose, tapi **tidak pernah dipanggil** setelah challenge selesai
+- Meskipun trigger berhasil update `profiles.total_xp`, UI tidak akan menampilkan nilai baru sampai user refresh/remount komponen
+
+**Evidence:**
+- `useProfile.ts` line 55-57: `useEffect(() => loadData(), [loadData])` — hanya on mount
+- `page.tsx`: `profile.refetch` tersedia tapi tidak diteruskan ke `useGame`
+- `useGame.ts`: tidak ada mekanisme untuk memberitahu `useProfile` bahwa XP berubah
+
+**Solusi yang diterpakan:**
+
+- [x] Ditambahkan `useEffect` di `page.tsx` yang mendengarkan `game.isSuccess` dan memanggil `profile.refetch()`. XP baru langsung muncul di UI.
+
+---
+
+## Detail Temuan Sebelumnya
+
+### 1. XP Persistence — SUDAH DIPERBAIKI (trigger dibuat)
+- Trigger `handle_challenge_xp` sudah aktif di Supabase
+- ⚠️ Belum berfungsi karena Bug #1 (FK violation mencegah INSERT)
+
+### 2. SOLO Mode History — SUDAH DIPERBAIKI (code ditambah)
+- `createSoloSession()` sudah ditambahkan
+- ⚠️ Belum berfungsi karena Bug #1 (FK violation mencegah INSERT)
+
+### 3. Verifikasi Onchain — BELUM ADA
+- `handleVerifyDare()` masih `setTimeout(2000ms)` simulasi
+- Menunggu smart contract
+
+### 4. XP_CHALLENGER & XP_TARGET — ✅ Confirmed di DB
+
+### 5. Content BOTH — ✅ Confirmed (7 BOTH, 4 SOLO, 4 SOCIAL dari 15 total)
+
+---
+
+## RLS Policies Summary
+
+| Tabel | SELECT | INSERT | UPDATE |
 |---|---|---|---|
-| `xp_challenger` | integer | `50` | `constants.ts: XP_CHALLENGER = 50` |
-| `xp_target` | integer | `100` | `constants.ts: XP_TARGET = 100` |
+| `challenges` | ✅ `true` | ✅ `true` | ✅ `true` |
+| `content_library` | ✅ `true` | ❌ | ❌ |
+| `profiles` | ✅ `true` | ❌ **NONE** | `auth.uid() = fid` |
 
-Nilai di-INSERT ke tabel `challenges` saat `createTruthChallenge()`, `createDareChainEntry()`, dan `createSoloSession()`.
-Sekarang sudah ter-aggregate ke `profiles.total_xp` via trigger `handle_challenge_xp`.
-
----
-
-### 5. Konten Label BOTH Muncul di Kedua Mode
-
-**Distribusi `content_library`** (15 total entries):
-
-| Mode | Count | IDs |
-|---|---|---|
-| `BOTH` | 7 | 1, 2, 4, 8, 10, 12, 13 |
-| `SOCIAL` | 4 | 3, 7, 11, 14 |
-| `SOLO` | 4 | 5, 6, 9, 15 |
-
-**Query:** `mode.eq.{selected_mode} OR mode.eq.BOTH`
-- SOLO player: 4 SOLO + 7 BOTH = **11 challenges**
-- SOCIAL player: 4 SOCIAL + 7 BOTH = **11 challenges**
+> [!WARNING]
+> `profiles` tidak punya INSERT policy. Profile hanya bisa dibuat oleh trigger (`SECURITY DEFINER` bypass RLS) atau melalui admin/service key.
