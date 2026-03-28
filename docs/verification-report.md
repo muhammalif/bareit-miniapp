@@ -85,6 +85,68 @@ ERROR: insert or update on table "challenges" violates foreign key constraint "c
 
 ---
 
+### Bug #3: SOCIAL Mode — XP Tidak Masuk ke Profile Setelah Submit (2026-03-28)
+
+**Gejala:**
+- SOCIAL mode: setelah submit truth challenge, UI menampilkan "CHALLENGE CLEARED! +100 XP added to your profile" dan FloatingNavButton menunjukkan 100 XP
+- Tapi ketika cek di ProfileScreen, XP dari SOCIAL mode **tidak bertambah** (hanya XP dari SOLO mode yang masuk)
+
+**Root Cause: SOCIAL Challenge Dibuat dengan Status `PENDING`, Trigger Hanya Fire pada `COMPLETED`**
+
+**Alur XP di SOCIAL Mode:**
+```
+Challenger submit truth → createTruthChallenge() → INSERT challenges (status: 'PENDING')
+                                                    ↓
+                                            Trigger cek: status = 'COMPLETED'?
+                                            ❌ TIDAK → XP TIDAK di-award
+                                                    ↓
+                            ... menunggu TARGET terima & jawab challenge ...
+                                                    ↓
+Target jawab → completeTruthChallenge() → UPDATE challenges (status: 'COMPLETED')
+                                                    ↓
+                                            Trigger cek: status = 'COMPLETED'?
+                                            ✅ YA → XP di-award ke KEDUA player
+                                            (+50 XP challenger, +100 XP target)
+```
+
+**Kesimpulan: Ini BUKAN bug — ini by-design.** XP untuk SOCIAL mode memang baru di-award **setelah target menyelesaikan challenge**, bukan saat challenger submit. Ini masuk akal karena challenge belum "selesai" sampai kedua pihak berpartisipasi.
+
+**Yang SALAH adalah UI messaging:**
+- `ChallengeCard.tsx` line 49: hardcoded `"+100 XP added to your profile."` — muncul di **semua mode** termasuk SOCIAL
+- Seharusnya SOCIAL mode menampilkan pesan seperti: *"XP will be awarded when your friend completes the challenge"*
+
+**DB Evidence (2026-03-28):**
+
+| id | mode | session_type | status | challenger_fid | xp_challenger | xp_target |
+|---|---|---|---|---|---|---|
+| `9b899baf...` | SOCIAL | truth_showdown | **PENDING** | 1067777 | 50 | 100 |
+| `bcc8ed8b...` | SOLO | solo_play | **COMPLETED** | 1067777 | 100 | 0 |
+
+| fid | username | total_xp | Asal |
+|---|---|---|---|
+| 1067777 | xmaix.base.eth | **100** | Hanya dari SOLO (1×100) |
+
+**Trigger source code (konfirmasi):**
+```sql
+IF NEW.status = 'COMPLETED'
+AND (TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.status != 'COMPLETED'))
+THEN
+    -- Award XP...
+END IF;
+```
+
+**Aksi yang diperlukan:**
+
+- [x] **UI Fix:** Ubah teks success di `ChallengeCard.tsx` agar kontekstual per mode:
+  - SOLO: "+100 XP added to your profile." ✅
+  - SOCIAL (challenger, TRUTH): "🎯 XP will be awarded when your friend completes the challenge!" ✅
+  - SOCIAL (target/incoming, TRUTH): "+100 XP added to your profile." ✅
+  - SOCIAL (DARE chain member): "+50 XP added to your profile." ✅
+
+- [x] **FloatingNavButton XP badge:** Saat SOCIAL challenger submit, FloatingNavButton menunjukkan 100 XP yang sebenarnya dari SOLO sebelumnya, bukan dari SOCIAL. Ini bukan bug — XP memang belum bertambah. Tapi karena `profile.refetch()` dipanggil setelah `isSuccess`, badge **sudah benar** menampilkan XP aktual dari DB (berlaku untuk semua scenario di atas).
+
+---
+
 ## Detail Temuan Sebelumnya
 
 ### 1. XP Persistence — SUDAH DIPERBAIKI (trigger dibuat)

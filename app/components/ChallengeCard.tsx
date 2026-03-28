@@ -46,7 +46,11 @@ export function ChallengeCard({ game }: Props) {
                         <h2 className="text-[3rem] mb-4">🎉</h2>
                         {/* /harden: use semantic color token instead of hardcoded hex */}
                         <h3 className="text-[1.5rem] font-bold mb-2" style={{ color: 'var(--success-color)' }}>CHALLENGE CLEARED!</h3>
-                        <p className="text-ref-text/60 mb-6">+100 XP added to your profile.</p>
+                        {mode === "SOCIAL" && !isIncomingMode && isT ? (
+                            <p className="text-ref-text/60 mb-6 text-sm">🎯 XP will be awarded when your friend completes the challenge!</p>
+                        ) : (
+                            <p className="text-ref-text/60 mb-6">+{mode === "SOLO" || (isIncomingMode && isT) ? 100 : 50} XP added to your profile.</p>
+                        )}
                         {mode === "SOCIAL" && !isIncomingMode && isT && pendingTruthChallenge && (
                             <button onClick={handleChallengeFriend} className="btn-action truth-action mb-3">
                                 🎯 Challenge a Friend
