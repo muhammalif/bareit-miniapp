@@ -1,9 +1,41 @@
-import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP } from "@/app/lib/constants";
+import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP, BASESCAN_TX_URL } from "@/app/lib/constants";
 
 import type { GameState } from "@/app/hooks/useGame";
 
 interface Props {
     game: GameState;
+}
+
+function TxStatusBadge({ game }: { game: GameState }) {
+    const { txStatus, txHash } = game;
+
+    if (txStatus === "idle") return null;
+
+    const statusConfig = {
+        pending: { emoji: "⏳", text: "Sending transaction...", className: "tx-pending" },
+        confirming: { emoji: "🔍", text: "Confirming on Base...", className: "tx-confirming" },
+        confirmed: { emoji: "✅", text: "Confirmed onchain!", className: "tx-confirmed" },
+        error: { emoji: "❌", text: "Transaction failed", className: "tx-error" },
+    } as const;
+
+    const config = statusConfig[txStatus as keyof typeof statusConfig];
+    if (!config) return null;
+
+    return (
+        <div className={`tx-status-badge ${config.className}`}>
+            <span className="text-sm">{config.emoji} {config.text}</span>
+            {txHash && txStatus === "confirmed" && (
+                <a
+                    href={`${BASESCAN_TX_URL}${txHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tx-hash-link"
+                >
+                    {`${txHash.slice(0, 6)}...${txHash.slice(-4)}`} ↗
+                </a>
+            )}
+        </div>
+    );
 }
 
 export function ChallengeCard({ game }: Props) {
@@ -17,6 +49,8 @@ export function ChallengeCard({ game }: Props) {
         isIncomingMode,
         pendingTruthChallenge,
         pendingDareChain,
+        txStatus,
+        txHash,
         handleTruthSubmit,
         handleDareAction,
         handleVerifyDare,
@@ -31,6 +65,7 @@ export function ChallengeCard({ game }: Props) {
     const cardClass = isT ? 'truth-card' : 'dare-card';
     const headerClass = isT ? 'truth-header' : 'dare-header';
     const actionClass = isT ? 'truth-action' : 'dare-action';
+    const isTxBusy = txStatus === "pending" || txStatus === "confirming";
 
     return (
         <main
@@ -44,12 +79,24 @@ export function ChallengeCard({ game }: Props) {
                 {isSuccess ? (
                     <div className="text-center py-5 animate-bounce">
                         <h2 className="text-[3rem] mb-4">🎉</h2>
-                        {/* /harden: use semantic color token instead of hardcoded hex */}
                         <h3 className="text-[1.5rem] font-bold mb-2" style={{ color: 'var(--success-color)' }}>CHALLENGE CLEARED!</h3>
                         {mode === "SOCIAL" && !isIncomingMode && isT ? (
-                            <p className="text-ref-text/60 mb-6 text-sm">🎯 XP will be awarded when your friend completes the challenge!</p>
+                            <p className="text-ref-text/60 mb-4 text-sm">🎯 XP will be awarded when your friend completes the challenge!</p>
                         ) : (
-                            <p className="text-ref-text/60 mb-6">+{mode === "SOLO" || (isIncomingMode && isT) ? 100 : 50} XP added to your profile.</p>
+                            <p className="text-ref-text/60 mb-4">+{mode === "SOLO" || (isIncomingMode && isT) ? 100 : 50} XP added to your profile.</p>
+                        )}
+                        {/* Tx proof link */}
+                        {txHash && (
+                            <div className="mb-4">
+                                <a
+                                    href={`${BASESCAN_TX_URL}${txHash}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="tx-proof-link"
+                                >
+                                    🛡️ View Onchain Proof ↗
+                                </a>
+                            </div>
                         )}
                         {mode === "SOCIAL" && !isIncomingMode && isT && pendingTruthChallenge && (
                             <button onClick={handleChallengeFriend} className="btn-action truth-action mb-3">
@@ -107,6 +154,9 @@ export function ChallengeCard({ game }: Props) {
                             )}
                         </div>
 
+                        {/* Tx Status Badge */}
+                        <TxStatusBadge game={game} />
+
                         {/* ACTION BLOCKS */}
                         <div className="flex flex-col gap-3">
 
@@ -118,7 +168,6 @@ export function ChallengeCard({ game }: Props) {
                                     </button>
                                 ) : (
                                     <div className="flex flex-col gap-2">
-                                        {/* /harden H-4: aria-label ensures screen readers can identify field purpose */}
                                         <textarea
                                             value={truthAnswer}
                                             onChange={(e) => setTruthAnswer(e.target.value)}
@@ -126,25 +175,32 @@ export function ChallengeCard({ game }: Props) {
                                             aria-label="Your truth answer"
                                             aria-required="true"
                                             className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
+                                            disabled={isTxBusy}
                                         />
-                                        <button onClick={handleTruthSubmit} disabled={isVerifying} className={`btn-action ${actionClass}`}>
-                                            {isVerifying
-                                                ? "Submitting..."
-                                                : mode === "SOCIAL"
-                                                    ? "Submit & Challenge Friend"
-                                                    : "Submit & Post to Feed"}
+                                        <button onClick={handleTruthSubmit} disabled={isVerifying || isTxBusy} className={`btn-action ${actionClass}`}>
+                                            {isTxBusy
+                                                ? "⏳ Submitting onchain..."
+                                                : isVerifying
+                                                    ? "Submitting..."
+                                                    : mode === "SOCIAL"
+                                                        ? "Submit & Challenge Friend"
+                                                        : "Submit & Post to Feed"}
                                         </button>
                                     </div>
                                 )
                             ) : (
                                 /* DARE ACTIONS */
                                 <>
-                                    <button onClick={handleDareAction} className={`btn-action ${actionClass}`}>
+                                    <button onClick={handleDareAction} className={`btn-action ${actionClass}`} disabled={isTxBusy}>
                                         1. Do The Dare
                                     </button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
-                                        <button onClick={handleVerifyDare} disabled={isVerifying} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">
-                                            {isVerifying ? "Verifying Onchain 🔍..." : "2. Verify My Action 🛡️"}
+                                        <button onClick={handleVerifyDare} disabled={isVerifying || isTxBusy} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">
+                                            {isTxBusy
+                                                ? "⏳ Verifying onchain..."
+                                                : isVerifying
+                                                    ? "Verifying Onchain 🔍..."
+                                                    : "2. Verify My Action 🛡️"}
                                         </button>
                                     )}
                                 </>
@@ -152,7 +208,7 @@ export function ChallengeCard({ game }: Props) {
 
                             {/* Run Away button */}
                             {!isAnsweringTruth && (
-                                <button onClick={resetChallenge} className="btn-secondary">
+                                <button onClick={resetChallenge} className="btn-secondary" disabled={isTxBusy}>
                                     <span className="wiggle inline-block">🐔</span> Run Away (Coward)
                                 </button>
                             )}

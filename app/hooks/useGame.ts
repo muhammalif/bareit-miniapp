@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import sdk from "@farcaster/miniapp-sdk";
 import { useMiniApp } from "@/app/providers/MiniAppProvider";
+import { useOnchainSubmit } from "@/app/hooks/useOnchainSubmit";
 import {
     ensureProfileExists,
     fetchRandomChallenge,
@@ -18,10 +19,11 @@ import {
     Challenge,
 } from "@/app/lib/queries";
 import { AuthResponse, ChallengeSession } from "@/app/lib/types";
-import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET } from "@/app/lib/constants";
+import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET, BASESCAN_TX_URL } from "@/app/lib/constants";
 
 export function useGame(incomingChallengeId?: string | null) {
     const { context, isReady } = useMiniApp();
+    const onchain = useOnchainSubmit();
 
     // --- AUTH ---
     const [authData, setAuthData] = useState<AuthResponse | null>(null);
@@ -88,6 +90,7 @@ export function useGame(incomingChallengeId?: string | null) {
         }
 
         setIsLoadingGame(true);
+        onchain.resetTx();
         try {
             const challenge = await fetchRandomChallenge(mode, difficulty, category);
             if (challenge) {
@@ -128,18 +131,27 @@ export function useGame(incomingChallengeId?: string | null) {
                 context?.user?.pfpUrl
             );
 
+            // ⭐ Submit Truth onchain → get tx hash
+            const txHash = await onchain.submitTruthOnchain(authData.user.fid, truthAnswer.trim());
+            if (!txHash) {
+                alert("Transaction was rejected or failed. Please try again.");
+                setIsVerifying(false);
+                return;
+            }
+
             if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
                 const completed = await completeTruthChallenge(incomingChallenge.id, {
                     targetFid: authData.user.fid,
                     targetUsername: context?.user?.username,
                     targetAnswer: truthAnswer.trim(),
+                    proofTxHash: txHash,
                 });
                 if (!completed) {
                     alert("Failed to submit challenge response.");
                     return;
                 }
                 await sdk.actions.composeCast({
-                    text: `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`,
+                    text: `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`,
                 });
                 setIsSuccess(true);
                 return;
@@ -155,6 +167,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     challengerAnswer: truthAnswer.trim(),
                     xpChallenger: XP_CHALLENGER,
                     xpTarget: XP_TARGET,
+                    proofTxHash: txHash,
                 });
                 if (!session) {
                     alert("Failed to create social truth session.");
@@ -174,10 +187,11 @@ export function useGame(incomingChallengeId?: string | null) {
                 username: context?.user?.username,
                 answer: truthAnswer.trim(),
                 xpChallenger: XP_TARGET,
+                proofTxHash: txHash,
             });
 
             await sdk.actions.composeCast({
-                text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`,
+                text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`,
             });
             setIsSuccess(true);
         } catch (error) {
@@ -187,7 +201,7 @@ export function useGame(incomingChallengeId?: string | null) {
         }
     };
 
-    const finalizeDareSession = async () => {
+    const finalizeDareSession = async (txHash?: string) => {
         if (!currentChallenge || !authData?.user?.fid) return;
 
         await ensureProfileExists(
@@ -205,6 +219,7 @@ export function useGame(incomingChallengeId?: string | null) {
                 fid: authData.user.fid,
                 username: context?.user?.username,
                 xpChallenger: XP_TARGET,
+                proofTxHash: txHash,
             });
             return;
         }
@@ -221,6 +236,7 @@ export function useGame(incomingChallengeId?: string | null) {
                 chainDepth: (incomingChallenge.chain_depth || 1) + 1,
                 xpChallenger: XP_CHALLENGER,
                 xpTarget: XP_TARGET,
+                proofTxHash: txHash,
             });
             if (child) setPendingDareChain(child);
             return;
@@ -235,6 +251,7 @@ export function useGame(incomingChallengeId?: string | null) {
             chainDepth: 1,
             xpChallenger: XP_CHALLENGER,
             xpTarget: XP_TARGET,
+            proofTxHash: txHash,
         });
         if (root) setPendingDareChain(root);
     };
@@ -268,15 +285,31 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleVerifyDare = async () => {
+        if (!currentChallenge || !authData?.user?.fid) return;
+
         setIsVerifying(true);
-        setTimeout(async () => {
-            await finalizeDareSession();
-            setIsVerifying(false);
+        try {
+            // ⭐ Submit Dare onchain → get tx hash
+            const txHash = await onchain.submitDareOnchain(
+                authData.user.fid,
+                currentChallenge.content
+            );
+            if (!txHash) {
+                alert("Transaction was rejected or failed. Please try again.");
+                setIsVerifying(false);
+                return;
+            }
+
+            await finalizeDareSession(txHash);
             setIsSuccess(true);
             sdk.actions.composeCast({
-                text: `Just cleared an insane DARE on BareIt: "${currentChallenge?.content}" ⚡\n\nVerified on Base 🛡️`,
+                text: `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base 🛡️`,
             });
-        }, 2000);
+        } catch (error) {
+            console.error("Dare verify failed", error);
+        } finally {
+            setIsVerifying(false);
+        }
     };
 
     const handleChallengeFriend = async () => {
@@ -362,6 +395,7 @@ export function useGame(incomingChallengeId?: string | null) {
         setIsIncomingMode(false);
         setPendingTruthChallenge(null);
         setPendingDareChain(null);
+        onchain.resetTx();
     };
 
     const username = context?.user?.username || "degen";
@@ -388,6 +422,10 @@ export function useGame(incomingChallengeId?: string | null) {
         isIncomingMode,
         pendingTruthChallenge,
         pendingDareChain,
+        // Onchain state
+        txHash: onchain.txHash,
+        txStatus: onchain.status,
+        txError: onchain.txError,
         // Handlers
         handleStartGame,
         handleTruthSubmit,

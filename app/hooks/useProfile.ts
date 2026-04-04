@@ -24,6 +24,21 @@ export function useProfile() {
                 fetchLeaderboard(20),
             ]);
 
+            // Map leaderboard with ranks — avatar from Supabase for other users
+            const mappedLeaderboard = lbData.map((entry, i) => ({
+                rank: i + 1,
+                fid: entry.fid,
+                username: entry.username,
+                display_name: entry.display_name,
+                total_xp: entry.total_xp,
+                pfp_url: entry.pfp_url,
+            }));
+
+            setLeaderboard(mappedLeaderboard);
+
+            // Find user rank from leaderboard, or undefined if not in top X
+            const userRank = mappedLeaderboard.find(e => e.fid === fid)?.rank;
+
             // Build user profile — avatar from SDK, data from Supabase
             setUserProfile({
                 fid: fid || 0,
@@ -32,19 +47,8 @@ export function useProfile() {
                 pfp_url: avatarUrl, // SDK avatar for current user
                 total_xp: profileData?.total_xp || 0,
                 streak_count: profileData?.streak_count || 0,
+                rank: userRank,
             });
-
-            // Map leaderboard with ranks — avatar from Supabase for other users
-            setLeaderboard(
-                lbData.map((entry, i) => ({
-                    rank: i + 1,
-                    fid: entry.fid,
-                    username: entry.username,
-                    display_name: entry.display_name,
-                    total_xp: entry.total_xp,
-                    pfp_url: entry.pfp_url,
-                }))
-            );
         } catch (error) {
             console.error("Failed to load profile data:", error);
         } finally {

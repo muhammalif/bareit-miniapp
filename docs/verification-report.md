@@ -1,173 +1,60 @@
 # 🔍 Verification Report — Game Workflow Findings
 
-Verifikasi temuan dari [game-workflow.md](./game-workflow.md) berdasarkan pengecekan **codebase + database Supabase**.
+Verifikasi temuan dari [game-workflow.md](./game-workflow.md) dan pengembangan lanjutan berdasarkan pengecekan **codebase + database Supabase**.
 
-> **Last Updated:** 2026-03-26
-
----
-
-## Action Items
-
-Checklist temuan yang perlu dieksekusi:
-
-- [x] **XP tidak tersimpan ke profiles** (SOLO & SOCIAL)
-  - Status: ✅ Fixed (trigger dibuat)
-  - Solusi: Dibuat Supabase trigger `handle_challenge_xp` yang auto-UPSERT ke `profiles.total_xp` setiap `challenges` row berstatus `COMPLETED` di-INSERT atau di-UPDATE.
-
-- [x] **Tidak ada history record untuk SOLO mode**
-  - Status: ✅ Fixed (code ditambah)
-  - Solusi: Ditambah fungsi `createSoloSession()` di `queries.ts`, dan `useGame.ts` di-refactor agar SOLO Truth dan SOLO Dare menulis ke tabel `challenges`.
-
-- [x] **Belum ada verifikasi onchain** *(validated, menunggu smart contract)*
-  - Status: ⏳ Pending — menunggu smart contract di-deploy
-
-- [x] **XP_CHALLENGER & XP_TARGET ada di database** — ✅ Confirmed
-
-- [x] **Konten label BOTH muncul di kedua mode** — ✅ Confirmed
+> **Last Updated:** 2026-03-28
 
 ---
 
-## 🚨 Bug Report — Temuan Baru (2026-03-26)
+## 📝 Daftar Laporan Temuan & Eksekusi
 
-### Bug #1: SOLO & SOCIAL — INSERT ke `challenges` Gagal (Foreign Key Violation)
+Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya:
 
-**Gejala:**
-- SOLO mode: XP tidak muncul di UI (FloatingNavButton & ProfileScreen) setelah submit
-- SOCIAL mode: tombol "Submit & Challenge Friend" stuck di "Submitting..."
+1. **XP tidak tersimpan ke profiles (SOLO & SOCIAL)**
+   * **Solusi:** Dibuat Supabase trigger `handle_challenge_xp` yang melakukan *auto-UPSERT* nilai ke `profiles.total_xp` secara otomatis setiap kali row di tabel `challenges` berubah status menjadi `COMPLETED`.
+   * **Status:** ✅ Fixed
 
-**Root Cause: Foreign Key Constraint**
+2. **Tidak ada history record untuk SOLO mode**
+   * **Solusi:** Menambahkan fungsi `createSoloSession()` di layer database (`queries.ts`), dan melakukan *refactor* pada `useGame.ts` agar sesi SOLO Truth maupun Dare tersimpan secara permanen ke tabel `challenges`.
+   * **Status:** ✅ Fixed
 
-Terdapat error di Postgres logs:
-```
-ERROR: insert or update on table "challenges" violates foreign key constraint "challenges_challenger_fid_fkey"
-```
+3. **SOLO & SOCIAL — INSERT ke `challenges` Gagal (Foreign Key Violation)**
+   * **Solusi:** Membuat mekanisme *auto-register* saat user pertama kali bermain. Ditambahkan Supabase RPC `ensure_user_profile` untuk mem-bypass RLS (karena tabel profiles tidak punya akses INSERT langsung), yang dipanggil setiap kali sebelum insert challenge.
+   * **Status:** ✅ Fixed
 
-**Penjelasan:**
-- Tabel `challenges` memiliki FK `challenger_fid → profiles.fid`
-- Tabel `profiles` saat ini memiliki **0 rows**
-- Ketika `createSoloSession()` atau `createTruthChallenge()` mencoba INSERT ke `challenges`, DB menolak karena `challenger_fid` **tidak punya parent row** di `profiles`
-- Ini menyebabkan **semua INSERT ke `challenges` gagal** — baik SOLO maupun SOCIAL
+4. **XP Tidak Muncul di UI Setelah Challenge Selesai Dikerjakan**
+   * **Solusi:** Menambahkan *listener* `useEffect` di komponen utama `page.tsx` yang menunggu flag `game.isSuccess`. Saat sukses, UI otomatis memanggil `profile.refetch()` sehingga XP terbaru langsung tersinkronisasi.
+   * **Status:** ✅ Fixed
 
-**Evidence:**
-- `challenges` table: 0 rows
-- `profiles` table: 0 rows
-- Postgres log menunjukkan FK violation error
+5. **SOCIAL Mode — Pesan "+100 XP" Misleading Saat Submit Challenge**
+   * **Solusi:** Mengubah teks success di `ChallengeCard.tsx`. Karena challenge SOCIAL awalnya berstatus `PENDING` (XP baru turun setelah target menjawab), teks di-update menjadi dinamis berdasarkan mode dan peran user *(contoh untuk challenger: "🎯 XP will be awarded when your friend completes the challenge!")*.
+   * **Status:** ✅ Fixed
 
-**Solusi yang diperlukan:**
+6. **Streak Selalu 0 (Tidak ada trigger/code yang melakukan increment)**
+   * **Solusi:** Mengimplementasikan logika "Daily Streak" langsung di dalam RPC `ensure_user_profile` di database. Dengan mengevaluasi `last_active`: otomatis bertambah +1 jika main secara berturut-turut dari kemarin, dan di-reset ke 1 jika user absen lebih dari 1 hari kalender.
+   * **Status:** ✅ Fixed
 
-- [x] **Opsi A (Recommended):** Buat auto-register profile saat pertama kali user main. Tambahkan `ensureProfileExists()` di `queries.ts` yang melakukan UPSERT ke `profiles` sebelum INSERT ke `challenges`. Ini bisa dipanggil di awal `handleTruthSubmit()` dan `finalizeDareSession()`.
-  - **Status:** ✅ Fixed (Diimplementasikan via Supabase RPC `ensure_user_profile` untuk bypass RLS dan otomatis register profil sebelun challenge disimpan).
+7. **Rank Selalu "—" (Tidak pernah dikalkulasi di ProfileScreen UI)**
+   * **Solusi:** Memperbarui hook `useProfile.ts`. Setelah mem-fetch data leaderboard (*Top 20*), fungsi akan mencari *Farcaster ID* (fid) milik user di dalam array tersebut dan meng-extract urutannya untuk dijadikan value pada `userProfile.rank`.
+   * **Status:** ✅ Fixed
 
-- [ ] **Opsi B:** Drop FK constraint `challenges_challenger_fid_fkey` dan `challenges_target_fid_fkey`. Ini memungkinkan INSERT tanpa profile, tapi mengorbankan data integrity.
+8. **Belum ada verifikasi onchain untuk Dare Verification**
+   * **Solusi:** Menunggu *smart contract* selesai di-deploy dan terintegrasi. Fungsi `handleVerifyDare()` saat ini masih menggunakan simulasi delay `setTimeout(2000ms)`.
+   * **Status:** ⏳ Pending
 
----
+9. **Keberadaan XP_CHALLENGER & XP_TARGET di Database**
+   * **Solusi:** Pengecekan skema database memastikan bahwa value split pembagian XP antara challenger dan target sudah tersedia via enum.
+   * **Status:** ✅ Confirmed
 
-### Bug #2: XP Tidak Muncul di UI Setelah Challenge
-
-**Gejala:**
-- Setelah menyelesaikan challenge, XP di FloatingNavButton dan ProfileScreen tetap 0
-
-**Root Cause: `useProfile` Tidak Refetch Setelah Challenge Selesai**
-
-**Penjelasan:**
-- `useProfile.ts` hanya fetch data **saat mount** (via `useEffect`)
-- Ada fungsi `refetch()` yang di-expose, tapi **tidak pernah dipanggil** setelah challenge selesai
-- Meskipun trigger berhasil update `profiles.total_xp`, UI tidak akan menampilkan nilai baru sampai user refresh/remount komponen
-
-**Evidence:**
-- `useProfile.ts` line 55-57: `useEffect(() => loadData(), [loadData])` — hanya on mount
-- `page.tsx`: `profile.refetch` tersedia tapi tidak diteruskan ke `useGame`
-- `useGame.ts`: tidak ada mekanisme untuk memberitahu `useProfile` bahwa XP berubah
-
-**Solusi yang diterpakan:**
-
-- [x] Ditambahkan `useEffect` di `page.tsx` yang mendengarkan `game.isSuccess` dan memanggil `profile.refetch()`. XP baru langsung muncul di UI.
+10. **Konten label 'BOTH' muncul dengan benar di kedua mode**
+    * **Solusi:** Validasi bahwa library konten ('Truth'/'Dare') dengan label BOTH sudah ditarik secara logis saat bermain SOLO maupun SOCIAL.
+    * **Status:** ✅ Confirmed
 
 ---
 
-### Bug #3: SOCIAL Mode — XP Tidak Masuk ke Profile Setelah Submit (2026-03-28)
+## 🔒 RLS Policies Summary
 
-**Gejala:**
-- SOCIAL mode: setelah submit truth challenge, UI menampilkan "CHALLENGE CLEARED! +100 XP added to your profile" dan FloatingNavButton menunjukkan 100 XP
-- Tapi ketika cek di ProfileScreen, XP dari SOCIAL mode **tidak bertambah** (hanya XP dari SOLO mode yang masuk)
-
-**Root Cause: SOCIAL Challenge Dibuat dengan Status `PENDING`, Trigger Hanya Fire pada `COMPLETED`**
-
-**Alur XP di SOCIAL Mode:**
-```
-Challenger submit truth → createTruthChallenge() → INSERT challenges (status: 'PENDING')
-                                                    ↓
-                                            Trigger cek: status = 'COMPLETED'?
-                                            ❌ TIDAK → XP TIDAK di-award
-                                                    ↓
-                            ... menunggu TARGET terima & jawab challenge ...
-                                                    ↓
-Target jawab → completeTruthChallenge() → UPDATE challenges (status: 'COMPLETED')
-                                                    ↓
-                                            Trigger cek: status = 'COMPLETED'?
-                                            ✅ YA → XP di-award ke KEDUA player
-                                            (+50 XP challenger, +100 XP target)
-```
-
-**Kesimpulan: Ini BUKAN bug — ini by-design.** XP untuk SOCIAL mode memang baru di-award **setelah target menyelesaikan challenge**, bukan saat challenger submit. Ini masuk akal karena challenge belum "selesai" sampai kedua pihak berpartisipasi.
-
-**Yang SALAH adalah UI messaging:**
-- `ChallengeCard.tsx` line 49: hardcoded `"+100 XP added to your profile."` — muncul di **semua mode** termasuk SOCIAL
-- Seharusnya SOCIAL mode menampilkan pesan seperti: *"XP will be awarded when your friend completes the challenge"*
-
-**DB Evidence (2026-03-28):**
-
-| id | mode | session_type | status | challenger_fid | xp_challenger | xp_target |
-|---|---|---|---|---|---|---|
-| `9b899baf...` | SOCIAL | truth_showdown | **PENDING** | 1067777 | 50 | 100 |
-| `bcc8ed8b...` | SOLO | solo_play | **COMPLETED** | 1067777 | 100 | 0 |
-
-| fid | username | total_xp | Asal |
-|---|---|---|---|
-| 1067777 | xmaix.base.eth | **100** | Hanya dari SOLO (1×100) |
-
-**Trigger source code (konfirmasi):**
-```sql
-IF NEW.status = 'COMPLETED'
-AND (TG_OP = 'INSERT' OR (TG_OP = 'UPDATE' AND OLD.status != 'COMPLETED'))
-THEN
-    -- Award XP...
-END IF;
-```
-
-**Aksi yang diperlukan:**
-
-- [x] **UI Fix:** Ubah teks success di `ChallengeCard.tsx` agar kontekstual per mode:
-  - SOLO: "+100 XP added to your profile." ✅
-  - SOCIAL (challenger, TRUTH): "🎯 XP will be awarded when your friend completes the challenge!" ✅
-  - SOCIAL (target/incoming, TRUTH): "+100 XP added to your profile." ✅
-  - SOCIAL (DARE chain member): "+50 XP added to your profile." ✅
-
-- [x] **FloatingNavButton XP badge:** Saat SOCIAL challenger submit, FloatingNavButton menunjukkan 100 XP yang sebenarnya dari SOLO sebelumnya, bukan dari SOCIAL. Ini bukan bug — XP memang belum bertambah. Tapi karena `profile.refetch()` dipanggil setelah `isSuccess`, badge **sudah benar** menampilkan XP aktual dari DB (berlaku untuk semua scenario di atas).
-
----
-
-## Detail Temuan Sebelumnya
-
-### 1. XP Persistence — SUDAH DIPERBAIKI (trigger dibuat)
-- Trigger `handle_challenge_xp` sudah aktif di Supabase
-- ⚠️ Belum berfungsi karena Bug #1 (FK violation mencegah INSERT)
-
-### 2. SOLO Mode History — SUDAH DIPERBAIKI (code ditambah)
-- `createSoloSession()` sudah ditambahkan
-- ⚠️ Belum berfungsi karena Bug #1 (FK violation mencegah INSERT)
-
-### 3. Verifikasi Onchain — BELUM ADA
-- `handleVerifyDare()` masih `setTimeout(2000ms)` simulasi
-- Menunggu smart contract
-
-### 4. XP_CHALLENGER & XP_TARGET — ✅ Confirmed di DB
-
-### 5. Content BOTH — ✅ Confirmed (7 BOTH, 4 SOLO, 4 SOCIAL dari 15 total)
-
----
-
-## RLS Policies Summary
+Sebagai referensi tambahan untuk keamanan database `bareit-miniapp`:
 
 | Tabel | SELECT | INSERT | UPDATE |
 |---|---|---|---|
@@ -175,5 +62,5 @@ END IF;
 | `content_library` | ✅ `true` | ❌ | ❌ |
 | `profiles` | ✅ `true` | ❌ **NONE** | `auth.uid() = fid` |
 
-> [!WARNING]
-> `profiles` tidak punya INSERT policy. Profile hanya bisa dibuat oleh trigger (`SECURITY DEFINER` bypass RLS) atau melalui admin/service key.
+> [!NOTE]
+> *Table* `profiles` sengaja tidak memiliki *INSERT policy* untuk client-side. Profile baru **hanya bisa dibuat** melalui database trigger (`SECURITY DEFINER`), via RPC `ensure_user_profile` yang mem-bypass RLS, atau via admin/service key.

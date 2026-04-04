@@ -137,6 +137,7 @@ interface CreateTruthChallengeInput {
     challengerAnswer: string
     xpChallenger: number
     xpTarget: number
+    proofTxHash?: string
 }
 
 interface CreateDareChainEntryInput {
@@ -150,12 +151,14 @@ interface CreateDareChainEntryInput {
     chainDepth?: number
     xpChallenger: number
     xpTarget: number
+    proofTxHash?: string
 }
 
 interface CompleteTruthChallengeInput {
     targetFid: number
     targetUsername?: string
     targetAnswer: string
+    proofTxHash?: string
 }
 
 interface CreateSoloSessionInput {
@@ -166,6 +169,7 @@ interface CreateSoloSessionInput {
     username?: string
     answer?: string
     xpChallenger: number
+    proofTxHash?: string
 }
 
 export async function createSoloSession(input: CreateSoloSessionInput): Promise<ChallengeSession | null> {
@@ -184,6 +188,7 @@ export async function createSoloSession(input: CreateSoloSessionInput): Promise<
             completed_at: new Date().toISOString(),
             xp_challenger: input.xpChallenger,
             xp_target: 0,
+            proof_tx_hash: input.proofTxHash || null,
         })
         .select('*')
         .single()
@@ -209,6 +214,7 @@ export async function createTruthChallenge(input: CreateTruthChallengeInput): Pr
             challenger_username: input.challengerUsername || null,
             challenger_answer: input.challengerAnswer,
             status: 'PENDING',
+            proof_tx_hash: input.proofTxHash || null,
             xp_challenger: input.xpChallenger,
             xp_target: input.xpTarget,
         })
@@ -241,6 +247,7 @@ export async function createDareChainEntry(input: CreateDareChainEntryInput): Pr
             completed_at: new Date().toISOString(),
             xp_challenger: input.xpChallenger,
             xp_target: input.xpTarget,
+            proof_tx_hash: input.proofTxHash || null,
         })
         .select('*')
         .single()
@@ -293,6 +300,7 @@ export async function completeTruthChallenge(
             target_answer: targetData.targetAnswer,
             status: 'COMPLETED',
             completed_at: new Date().toISOString(),
+            proof_tx_hash: targetData.proofTxHash || null,
         })
         .eq('id', id)
         .select('*')
