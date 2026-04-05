@@ -191,8 +191,8 @@ export function ChallengeCard({ game }: Props) {
                             ) : (
                                 /* DARE ACTIONS */
                                 <>
-                                    <button onClick={handleDareAction} className={`btn-action ${actionClass}`} disabled={isTxBusy}>
-                                        1. Do The Dare
+                                    <button onClick={handleDareAction} className={`btn-action ${actionClass}`} disabled={isTxBusy || isVerifying}>
+                                        {isTxBusy || isVerifying ? "⏳ Submitting onchain..." : "1. Do The Dare"}
                                     </button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
                                         <button onClick={handleVerifyDare} disabled={isVerifying || isTxBusy} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">

@@ -328,3 +328,41 @@ export async function fetchChainByRoot(rootId: string): Promise<ChallengeSession
 
     return data as ChallengeSession[]
 }
+
+export type ChallengeHistoryEntry = ChallengeSession & {
+    content_library: {
+        type: string;
+        category: string;
+        difficulty: string;
+        content: string;
+        requirement: string;
+    } | null;
+};
+
+/**
+ * Fetch challenge history for a specific user (as challenger or target)
+ */
+export async function fetchUserChallengeHistory(fid: number, limit = 50): Promise<ChallengeHistoryEntry[]> {
+    const { data, error } = await supabase
+        .from('challenges')
+        .select(`
+            *,
+            content_library (
+                type,
+                category,
+                difficulty,
+                content,
+                requirement
+            )
+        `)
+        .or(`challenger_fid.eq.${fid},target_fid.eq.${fid}`)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+
+    if (error) {
+        console.warn('Failed to fetch user challenge history:', error.message);
+        return [];
+    }
+
+    return (data || []) as ChallengeHistoryEntry[];
+}

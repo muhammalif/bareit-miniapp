@@ -50,6 +50,128 @@ Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya
     * **Solusi:** Validasi bahwa library konten ('Truth'/'Dare') dengan label BOTH sudah ditarik secara logis saat bermain SOLO maupun SOCIAL.
     * **Status:** ✅ Confirmed
 
+11. **Onchain Proof — "Transaction Hash not found on Base Sepolia Network"**
+    * **Ditemukan:** 2026-04-04, testing SOLO mode via Farcaster mobile app (Warpcast)
+    * **Gejala:**
+        - Submit Truth berhasil → success screen muncul, XP +100 terupdate ✅
+        - `proof_tx_hash` tersimpan di DB (karena `txHash` tidak `null`) ✅
+        - Tombol "View Onchain Proof ↗" terbuka ke `sepolia.basescan.org/tx/<hash>`
+        - BaseScan menampilkan: **"Transaction Hash not found on Base Sepolia Network"** ❌
+        - Tx hash yang dilaporkan: `0xa0fbd9d912667d04b6f31ff27022a808b052077d2ae7910ccbc67dfca9ee4165`
+    * **Root Cause Analysis:**
+
+      Ada **chain mismatch antara chain yang dikonfigurasi Wagmi dan chain wallet Farcaster mobile**.
+
+      > **Hipotesis utama:** Farcaster mobile wallet user secara default terhubung ke **Base Mainnet** (bukan Base Sepolia). Ketika `writeContractAsync` dipanggil, transaksi dikirim ke chain aktif wallet (mainnet), bukan ke chain yang dikonfigurasi di Wagmi (`baseSepolia`). `writeContractAsync` tetap mengembalikan `txHash` yang valid (tx berhasil di mainnet), namun `BASESCAN_TX_URL` di frontend mengarah ke `sepolia.basescan.org` — sehingga tx tidak ditemukan.
+
+      **Kemungkinan penyebab lainnya (perlu verifikasi):**
+        1. `NEXT_PUBLIC_CHAIN_ENV` belum propagate/redeploy saat testing, sehingga Wagmi masih load config mainnet
+        2. `farcasterMiniApp()` connector tidak melakukan automatic chain switch ke Sepolia
+        3. Tx memang dikirim ke Sepolia tapi belum terindeks oleh BaseScan (lag indexing)
+
+      **Cara verifikasi cepat:** Cek tx hash `0xa0fbd9d912...` di `basescan.org/tx/` (mainnet) — jika ditemukan, berarti hipotesis chain mismatch terkonfirmasi.
+
+    * **Solusi yang Direkomendasikan:**
+
+      **Opsi A (Recommended Jangka Pendek) — Deploy Contract ke Base Mainnet:**
+        - Mainnet deploy lebih simpel karena wallet Farcaster mobile by default di mainnet
+        - Tidak perlu workaround chain switching
+        - Set `NEXT_PUBLIC_CHAIN_ENV=mainnet` di Vercel
+        - Run `npm run deploy:base` dari `smart-contracts/`
+        - Update `BAREIT_CONTRACT_ADDRESS` ke address mainnet
+
+      **Opsi B — Force Chain Switch ke Sepolia:**
+        - Tambahkan `useChainId()` dan `useSwitchChain()` di `useOnchainSubmit.ts`
+        - Sebelum `writeContractAsync`, cek apakah chain aktif = `baseSepolia.id`
+        - Jika tidak, panggil `switchChain({ chainId: baseSepolia.id })` terlebih dahulu
+        - Farcaster mobile wallet mendukung chain switching via SDK
+
+      **Opsi C — Dynamic BaseScan URL (fix partial):**
+        - Detect actual chain dari `txHash` atau `useChainId()` saat tx confirmed
+        - Gunakan mainnet URL jika chain = Base Mainnet, Sepolia URL jika chain = Sepolia
+        - Tidak fix root cause tapi setidaknya link BaseScan menjadi benar
+
+    * **Status:** ⚠️ Pending Fix
+
+12. **Dare — Tidak Ada Onchain Proof untuk Requirement `cast` & `none`**
+    * **Ditemukan:** 2026-04-04, testing SOLO Dare via Farcaster mobile app (Warpcast)
+    * **Gejala:**
+        - Dare dengan requirement `cast` dipilih (tipe Dare yang langsung compose cast)
+        - User klik "Do The Dare" → `composeCast` terbuka, user submit cast ✅
+        - Cast muncul di feed Farcaster dengan teks `"Doing a DARE on BareIt ⚡"` ✅
+        - Success screen "CHALLENGE CLEARED!" muncul, XP +100 terupdate ✅
+        - **Tidak ada gas fee popup / wallet signature request** ❌
+        - **Tidak ada tombol "View Onchain Proof ↗"** di success screen ❌
+        - Onchain submission (`submitDareOnchain`) **tidak pernah dipanggil** ❌
+    * **Root Cause:**
+
+      Terdapat **dua jalur code terpisah untuk Dare** yang tidak simetris:
+
+      **Jalur A — `handleDareAction()` (untuk requirement `cast` & `none`):**
+      ```typescript
+      case "cast":
+          sdk.actions.composeCast({...});
+          void finalizeDareSession();   // ← tidak ada txHash!
+          setIsSuccess(true);
+          break;
+      case "none":
+          void finalizeDareSession();   // ← tidak ada txHash!
+          setIsSuccess(true);
+          break;
+      ```
+      Tidak ada pemanggilan `onchain.submitDareOnchain()` di jalur ini sama sekali.
+
+      **Jalur B — `handleVerifyDare()` (hanya untuk requirement BUKAN `cast` & `none`):**
+      ```typescript
+      // Di ChallengeCard.tsx — tombol "Verify My Action" hanya muncul jika:
+      {!['none', 'cast'].includes(currentChallenge.requirement) && (
+          <button onClick={handleVerifyDare}>2. Verify My Action 🛡️</button>
+      )}
+      ```
+      Onchain submission hanya berjalan di `handleVerifyDare()`, tapi tombol itu di-exclude justru untuk requirement `'cast'` dan `'none'`.
+
+      Hasilnya: **Dare jenis `cast` dan `none` (kemungkinan mayoritas konten Dare yang ada saat ini) tidak pernah mendapat onchain proof.**
+
+      Bukti tambahan dari success screen: kondisi `{txHash && (...)}` di `ChallengeCard.tsx` bernilai `false` karena `onchain.txHash === null`, sehingga tombol "View Onchain Proof" tidak dirender.
+
+    * **Solusi yang Direkomendasikan:**
+
+      **Opsi A (Recommended) — Integrasi `submitDareOnchain()` ke dalam `handleDareAction()`:**
+        - Ubah `handleDareAction()` menjadi `async`
+        - Tambahkan pemanggilan `onchain.submitDareOnchain(fid, content)` sebelum `finalizeDareSession()` di case `'cast'` dan `'none'`
+        - `txHash` dari hasil submit lalu disimpan ke `finalizeDareSession(txHash)` dan cast text
+        - Ini menjadikan flow Dare konsisten dengan flow Truth
+
+        ```typescript
+        case "cast":
+            // ① Kirim transaksi onchain dulu
+            const txHash = await onchain.submitDareOnchain(fid, content);
+            // ② Compose cast dengan proof link (jika txHash ada)
+            sdk.actions.composeCast({ text: `... 🔗 Proof: ...${txHash}` });
+            // ③ Simpan ke DB dengan txHash
+            void finalizeDareSession(txHash ?? undefined);
+            setIsSuccess(true);
+            break;
+        ```
+
+      **Opsi B — Ubah `cast` requirement ke pola 2-step (Do + Verify):**
+        - Tampilkan tombol "Verify My Action 🛡️" untuk semua requirement type, termasuk `cast`
+        - Step 1: "Do The Dare" → compose cast (seperti sekarang)
+        - Step 2: "Verify My Action" → panggil `handleVerifyDare()` yang sudah ada onchain submission-nya
+        - Kekurangan: UX jadi 2 langkah, padahal untuk `cast` seharusnya bisa 1 klik
+
+      **Tambahan — Update condition `ChallengeCard.tsx`:**
+        - Remove `'cast'` dari exclude list di baris:
+          ```tsx
+          {!['none', 'cast'].includes(currentChallenge.requirement) && (...)}
+          // → Ubah jadi: {currentChallenge.requirement !== 'none' && (...)}
+          ```
+        - Atau hilangkan seluruhnya jika semua requirement type akan punya step verifikasi
+
+    * **Keterkaitan dengan Bug #11:** Bug ini berbeda dari Bug #11. Bug #12 adalah **onchain submission tidak pernah dipanggil sama sekali**. Bug #11 adalah **onchain submission berhasil dipanggil tapi tx dikirim ke chain yang salah (mainnet vs sepolia)**.
+
+    * **Status:** ✅ Fixed (Diintegrasikan di `handleDareAction` pada commit terbaru)
+
 ---
 
 ## 🔒 RLS Policies Summary

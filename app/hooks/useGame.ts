@@ -256,26 +256,35 @@ export function useGame(incomingChallengeId?: string | null) {
         if (root) setPendingDareChain(root);
     };
 
-    const handleDareAction = () => {
-        if (!currentChallenge) return;
+    const handleDareAction = async () => {
+        if (!currentChallenge || !authData?.user?.fid) return;
         const req = currentChallenge.requirement;
+        const fid = authData.user.fid;
 
         switch (req) {
             case "swap":
                 sdk.actions.openUrl("https://app.uniswap.org/swap?chain=base");
                 break;
             case "cast":
+                setIsVerifying(true);
+                const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                setIsVerifying(false);
+
                 sdk.actions.composeCast({
-                    text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
+                    text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior${txHashCast ? `\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}` : ''}`,
                 });
-                void finalizeDareSession();
+                void finalizeDareSession(txHashCast ?? undefined);
                 setIsSuccess(true);
                 break;
             case "follow":
                 sdk.actions.openUrl("https://warpcast.com/jessepollak");
                 break;
             case "none":
-                void finalizeDareSession();
+                setIsVerifying(true);
+                const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                setIsVerifying(false);
+
+                void finalizeDareSession(txHashNone ?? undefined);
                 setIsSuccess(true);
                 break;
             default:

@@ -12,6 +12,8 @@ interface Props {
 
 export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props) {
     const isPlay = activeTab === "play";
+    const isProfile = activeTab === "profile";
+    const isHistory = activeTab === "history";
 
     return (
         <>
@@ -32,8 +34,8 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                         <span className="floating-nav-avatar-fallback">👤</span>
                     )}
                 </button>
-            ) : (
-                /* Profile screen: styled Play button */
+            ) : isProfile ? (
+                /* Profile screen: Play button on the left */
                 <button
                     className="floating-nav-btn"
                     onClick={() => onSwitch("play")}
@@ -41,15 +43,31 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                     <span className="text-[1.2rem]">🎮</span>
                     <span className="floating-nav-label">Play</span>
                 </button>
-            )}
+            ) : isHistory ? (
+                /* History screen: no floating nav — header has its own back button */
+                null
+            ) : null}
 
-            {/* /harden H-5: Descriptive aria-label on XP badge for screen readers */}
+            {/* XP badge — play screen only */}
             {isPlay && (
                 <div className="xp-badge" aria-label={`${xp ?? 0} XP earned`} role="status">
                     <span aria-hidden="true">⚡</span>
                     <span>{xp ?? 0}</span>
                 </div>
             )}
+
+            {/* History button — profile screen only, on the right */}
+            {isProfile && (
+                <button
+                    className="floating-history-btn"
+                    onClick={() => onSwitch("history")}
+                    aria-label="Challenge History"
+                >
+                    <span className="text-[1.1rem]">📜</span>
+                    <span className="floating-nav-label">History</span>
+                </button>
+            )}
         </>
     );
 }
+

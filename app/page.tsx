@@ -7,6 +7,7 @@ import { useProfile } from "@/app/hooks/useProfile";
 import { LoadingScreen } from "@/app/components/screens/LoadingScreen";
 import { PlayScreen } from "@/app/components/screens/PlayScreen";
 import { ProfileScreen } from "@/app/components/screens/ProfileScreen";
+import { ChallengeHistoryScreen } from "@/app/components/screens/ChallengeHistoryScreen";
 import { FloatingNavButton } from "@/app/components/FloatingNavButton";
 import type { TabId } from "@/app/lib/types";
 
@@ -35,6 +36,9 @@ function HomeContent() {
       />
       {activeTab === "play" && <PlayScreen game={game} />}
       {activeTab === "profile" && <ProfileScreen profile={profile} />}
+      {activeTab === "history" && (
+        <ChallengeHistoryScreen onBack={() => setActiveTab("profile")} />
+      )}
     </>
   );
 }
@@ -46,3 +50,4 @@ export default function Home() {
     </Suspense>
   );
 }
+

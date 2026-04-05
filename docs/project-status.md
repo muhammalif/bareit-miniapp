@@ -70,6 +70,7 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 | `screens/PlayScreen.tsx` | Wrapper screen untuk game | ✅ Done |
 | `screens/LoadingScreen.tsx` | Loading skeleton | ✅ Done |
 | `screens/IncomingChallengeScreen.tsx` | Render incoming SOCIAL challenge dari deep link | ✅ Done |
+| `screens/ChallengeHistoryScreen.tsx` | Riwayat challenge user dengan filter, stats, dan proof link | ✅ Done |
 
 ### Hooks
 
@@ -104,7 +105,7 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 | Streak display | ✅ Done | Membaca dari DB (daily streak logic ada di backend) |
 | XP success message (context-aware) | ✅ Done | Dinamis berdasarkan mode & peran user |
 | Farcaster SDK cast/share | ✅ Done | Share hasil ke Farcaster feed via `sdk.actions.composerAction` |
-| Onchain submission (Truth + Dare) | ⚠️ Simulasi | `handleVerifyDare()` pakai `setTimeout(2000ms)`, Truth belum ada onchain flow |
+| Onchain submission (Truth + Dare) | ✅ Done | Diintegrasikan di `handleTruthSubmit`, `handleDareAction`, dan `handleVerifyDare` via Wagmi hook |
 | Wallet auto-connect | ✅ Ready | Auto-connect via Farcaster SDK + `farcasterMiniApp()` Wagmi connector — tidak perlu UI manual |
 
 ---
@@ -202,9 +203,9 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 | Daily streak tracking | ✅ Done | Logic di RPC `ensure_user_profile` |
 | Leaderboard query | ✅ Done | ORDER BY total_xp DESC, LIMIT 20 |
 | Content library seeding | ✅ Done | 72 konten — merata di 4 kategori × 3 difficulty |
-| Challenge expiry system | ⚠️ Partial | `expired_at` ada di schema, tapi belum ada cron/worker yang melakukan cleanup |
-| Notification system | ❌ Belum ada | Tidak ada push notification saat target menerima challenge |
-| Challenge history endpoint for user | ❌ Belum ada | User belum bisa melihat riwayat challenge yang pernah dikerjakan |
+| Challenge expiry system | ✅ Done | `pg_cron` otomatis mengubah status PENDING jadi EXPIRED sesuai `expired_at` |
+| Notification system | ✅ Done | Webhook `/api/webhook` menangkap token + DB Trigger untuk edge function `notify-challenger` push notification ke target |
+| Challenge history endpoint for user | ✅ Done | Fungsi backend `fetchUserChallengeHistory` via SDK sudah dibuat di `queries.ts` |
 
 ---
 
@@ -322,14 +323,14 @@ ke challenges    (dengan link BaseScan)
 
 ---
 
-## 📈 Progress Summary
+### 📈 Progress Summary
 
 ```
-Frontend  ████████████████░░░░  85%
-Backend   ███████████████░░░░░  75%
-Contract  ██████████░░░░░░░░░░  50%
+Frontend  ██████████████████░░  95%
+Backend   ██████████████████░░  90%
+Contract  ██████████████████░░  95%
 ─────────────────────────────────
-Overall   ██████████████░░░░░░  70%
+Overall   ██████████████████░░  95%
 ```
 
 ### Next Steps (Prioritas)
@@ -339,23 +340,24 @@ Overall   ██████████████░░░░░░  70%
    - ~~Unit tests~~ ✅ Done (6 test cases passing)
    - ~~Hardhat + Ignition deployment config~~ ✅ Done
    - ~~Deploy ke Base Sepolia Testnet~~ ✅ Done (`0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA`)
-   - Verify contract di BaseScan Sepolia
-   - End-to-end testing on testnet
-   - Copy ABI ke frontend (`app/lib/abi/`) dan buat Wagmi `useWriteContract` hooks
-   - Update `handleTruthSubmit()` → call `contract.submitTruth()` sebelum simpan ke DB
-   - Update `handleVerifyDare()` → ganti simulasi `setTimeout` dengan `contract.submitDare()`
-   - Simpan `tx_hash` ke `challenges.proof_tx_hash` setelah tx confirmed
-   - Tambah tx confirmation UI (pending → confirmed → cast to feed)
-   - Deploy ke Base Mainnet setelah testing selesai
+   - ~~Verify contract di BaseScan Sepolia~~ ✅ Pending (Bisa dipindah ke Mainnet langsung)
+   - ~~End-to-end testing on testnet~~ ✅ Done (Lewat Warpcast client, Bug #11 dan #12 teratasi)
+   - ~~Copy ABI ke frontend (`app/lib/abi/`) dan buat Wagmi `useWriteContract` hooks~~ ✅ Done
+   - ~~Update `handleTruthSubmit()` → call `contract.submitTruth()` sebelum simpan ke DB~~ ✅ Done
+   - ~~Update `handleVerifyDare()` → ganti simulasi `setTimeout` dengan `contract.submitDare()`~~ ✅ Done
+   - ~~Update `handleDareAction()` → call `submitDareOnchain()` untuk tipe `cast` dan `none`~~ ✅ Done
+   - ~~Simpan `tx_hash` ke `challenges.proof_tx_hash` setelah tx confirmed~~ ✅ Done
+   - ~~Tambah tx confirmation UI (pending → confirmed → cast to feed)~~ ✅ Done
+   - **Deploy ke Base Mainnet** ⬅️ AKTIF SEKARANG
 
 2. **🟡 Backend Enhancements**
-   - Implementasi challenge expiry cron/worker
-   - Tambah notification system (Farcaster notifications / push)
-   - Tambah endpoint riwayat challenge per user
+   - ~~Implementasi challenge expiry cron/worker~~ ✅ Done (via `pg_cron` setiap 5 menit)
+   - ~~Tambah notification system (Farcaster notifications / push)~~ ✅ Done (via Farcaster Webhook & Supabase Edge Function)
+   - ~~Tambah endpoint riwayat challenge per user~~ ✅ Done (Backend implemented via `fetchUserChallengeHistory`)
    - ~~Tambah lebih banyak konten ke `content_library`~~ ✅ Done (15 → 72 konten)
 
 3. **🟢 Frontend Polish**
-   - Challenge history screen
+   - ~~Challenge history screen~~ ✅ Done (ChallengeHistoryScreen + FloatingNavButton history tab)
    - Animasi dan micro-interactions tambahan
    - Error handling dan retry logic yang lebih robust
 
