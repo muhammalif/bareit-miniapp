@@ -270,11 +270,39 @@ export function useGame(incomingChallengeId?: string | null) {
                 const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
                 setIsVerifying(false);
 
-                sdk.actions.composeCast({
-                    text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior${txHashCast ? `\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}` : ''}`,
-                });
-                void finalizeDareSession(txHashCast ?? undefined);
-                setIsSuccess(true);
+                if (txHashCast) {
+                    sdk.actions.composeCast({
+                        text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`,
+                    });
+                    void finalizeDareSession(txHashCast);
+                    setIsSuccess(true);
+                }
+                break;
+            case "mint":
+                setIsVerifying(true);
+                const txHashMint = await onchain.submitMintCowardOnchain();
+                setIsVerifying(false);
+
+                if (txHashMint) {
+                    sdk.actions.composeCast({
+                        text: `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`,
+                    });
+                    void finalizeDareSession(txHashMint);
+                    setIsSuccess(true);
+                }
+                break;
+            case "transfer":
+                setIsVerifying(true);
+                const txHashTransfer = await onchain.submitTransferOnchain();
+                setIsVerifying(false);
+
+                if (txHashTransfer) {
+                    sdk.actions.composeCast({
+                        text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`,
+                    });
+                    void finalizeDareSession(txHashTransfer);
+                    setIsSuccess(true);
+                }
                 break;
             case "follow":
                 sdk.actions.openUrl("https://warpcast.com/jessepollak");
@@ -284,8 +312,10 @@ export function useGame(incomingChallengeId?: string | null) {
                 const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
                 setIsVerifying(false);
 
-                void finalizeDareSession(txHashNone ?? undefined);
-                setIsSuccess(true);
+                if (txHashNone) {
+                    void finalizeDareSession(txHashNone);
+                    setIsSuccess(true);
+                }
                 break;
             default:
                 alert("Get your wallet ready! Onchain action coming soon.");

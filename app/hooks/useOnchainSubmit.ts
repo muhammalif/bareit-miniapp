@@ -1,25 +1,26 @@
 "use client";
 
-import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
-import { keccak256, toHex } from "viem";
+import { useState } from "react";
+import { useWriteContract, useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
+import { keccak256, toHex, parseEther } from "viem";
 import { BAREIT_CHALLENGE_ABI } from "@/app/lib/abi/BareItChallengeABI";
-import { BAREIT_CONTRACT_ADDRESS } from "@/app/lib/constants";
+import { BAREIT_COWARD_ABI } from "@/app/lib/abi/BareItCowardABI";
+import { BAREIT_CONTRACT_ADDRESS, BAREIT_COWARD_ADDRESS } from "@/app/lib/constants";
 
 export type OnchainStatus = "idle" | "pending" | "confirming" | "confirmed" | "error";
 
 export function useOnchainSubmit() {
-    const {
-        data: txHash,
-        writeContractAsync,
-        isPending,
-        error: writeError,
-        reset,
-    } = useWriteContract();
+    const [activeTxHash, setActiveTxHash] = useState<`0x${string}` | null>(null);
+    const [isPending, setIsPending] = useState(false);
+    const [txError, setTxError] = useState<Error | null>(null);
+
+    const { writeContractAsync } = useWriteContract();
+    const { sendTransactionAsync } = useSendTransaction();
 
     const {
         isLoading: isConfirming,
         isSuccess: isConfirmed,
-    } = useWaitForTransactionReceipt({ hash: txHash });
+    } = useWaitForTransactionReceipt({ hash: activeTxHash ?? undefined });
 
     const status: OnchainStatus = isConfirmed
         ? "confirmed"
@@ -27,19 +28,22 @@ export function useOnchainSubmit() {
             ? "confirming"
             : isPending
                 ? "pending"
-                : writeError
+                : txError
                     ? "error"
                     : "idle";
 
-    /**
-     * Submit a Truth answer onchain.
-     * Hashes the answer text with keccak256 before sending to the contract.
-     * @returns txHash string or null if user rejects / error
-     */
+    const resetTx = () => {
+        setActiveTxHash(null);
+        setIsPending(false);
+        setTxError(null);
+    };
+
     const submitTruthOnchain = async (
         fid: number,
         answerText: string
     ): Promise<`0x${string}` | null> => {
+        setIsPending(true);
+        setTxError(null);
         try {
             const answerHash = keccak256(toHex(answerText));
             const hash = await writeContractAsync({
@@ -48,22 +52,23 @@ export function useOnchainSubmit() {
                 functionName: "submitTruth",
                 args: [BigInt(fid), answerHash],
             });
+            setActiveTxHash(hash);
+            setIsPending(false);
             return hash;
         } catch (err) {
             console.error("submitTruth tx failed:", err);
+            setTxError(err as Error);
+            setIsPending(false);
             return null;
         }
     };
 
-    /**
-     * Submit a Dare proof onchain.
-     * Hashes the proof text with keccak256 before sending to the contract.
-     * @returns txHash string or null if user rejects / error
-     */
     const submitDareOnchain = async (
         fid: number,
         proofText: string
     ): Promise<`0x${string}` | null> => {
+        setIsPending(true);
+        setTxError(null);
         try {
             const proofHash = keccak256(toHex(proofText));
             const hash = await writeContractAsync({
@@ -72,9 +77,56 @@ export function useOnchainSubmit() {
                 functionName: "submitDare",
                 args: [BigInt(fid), proofHash],
             });
+            setActiveTxHash(hash);
+            setIsPending(false);
             return hash;
         } catch (err) {
             console.error("submitDare tx failed:", err);
+            setTxError(err as Error);
+            setIsPending(false);
+            return null;
+        }
+    };
+
+    const submitMintCowardOnchain = async (): Promise<`0x${string}` | null> => {
+        setIsPending(true);
+        setTxError(null);
+        try {
+            const hash = await writeContractAsync({
+                address: BAREIT_COWARD_ADDRESS,
+                abi: BAREIT_COWARD_ABI,
+                functionName: "mint",
+                args: [],
+            });
+            setActiveTxHash(hash);
+            setIsPending(false);
+            return hash;
+        } catch (err) {
+            console.error("submitMintCoward tx failed:", err);
+            setTxError(err as Error);
+            setIsPending(false);
+            return null;
+        }
+    };
+
+    /**
+     * Submit a transfer (simulating Burn/Transfer of DEGEN with Native ETH to 0x0...dead or blackhole)
+     */
+    const submitTransferOnchain = async (): Promise<`0x${string}` | null> => {
+        setIsPending(true);
+        setTxError(null);
+        try {
+            const hash = await sendTransactionAsync({
+                to: "0x000000000000000000000000000000000000dEaD",
+                value: parseEther("0.0001"),
+            });
+            setActiveTxHash(hash);
+            setIsPending(false);
+            return hash;
+        } catch (err) {
+            console.error("submitTransfer tx failed:", err);
+            setTxError(err as Error);
+            setIsPending(false);
             return null;
         }
     };
@@ -82,12 +134,14 @@ export function useOnchainSubmit() {
     return {
         submitTruthOnchain,
         submitDareOnchain,
-        txHash: txHash ?? null,
+        submitMintCowardOnchain,
+        submitTransferOnchain,
+        txHash: activeTxHash,
         status,
         isPending,
         isConfirming,
         isConfirmed,
-        txError: writeError,
-        resetTx: reset,
+        txError,
+        resetTx,
     };
 }

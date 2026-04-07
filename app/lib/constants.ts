@@ -38,6 +38,7 @@ export const XP_TARGET = 100;
 
 // Onchain — Smart Contract
 export const BAREIT_CONTRACT_ADDRESS = '0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA' as `0x${string}`;
+export const BAREIT_COWARD_ADDRESS = '0x867571e4D047FA126EA5ac5e384f57F6D81D1fF6' as `0x${string}`;
 export const BASESCAN_TX_URL = process.env.NEXT_PUBLIC_CHAIN_ENV === 'mainnet'
     ? 'https://basescan.org/tx/'
     : 'https://sepolia.basescan.org/tx/';
