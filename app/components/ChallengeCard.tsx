@@ -1,4 +1,5 @@
 import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP, BASESCAN_TX_URL } from "@/app/lib/constants";
+import { motion } from "framer-motion";
 
 import type { GameState } from "@/app/hooks/useGame";
 
@@ -99,23 +100,23 @@ export function ChallengeCard({ game }: Props) {
                             </div>
                         )}
                         {mode === "SOCIAL" && !isIncomingMode && isT && pendingTruthChallenge && (
-                            <button onClick={handleChallengeFriend} className="btn-action truth-action mb-3">
+                            <motion.button whileTap={{ scale: 0.95 }} onClick={handleChallengeFriend} className="btn-action truth-action mb-3">
                                 🎯 Challenge a Friend
-                            </button>
+                            </motion.button>
                         )}
                         {mode === "SOCIAL" && !isIncomingMode && !isT && pendingDareChain && (
-                            <button onClick={handlePassTheChain} className="btn-action dare-action mb-3">
+                            <motion.button whileTap={{ scale: 0.95 }} onClick={handlePassTheChain} className="btn-action dare-action mb-3">
                                 🔗 Pass the Chain
-                            </button>
+                            </motion.button>
                         )}
                         {mode === "SOCIAL" && isIncomingMode && !isT && pendingDareChain && (
-                            <button onClick={handlePassTheChain} className="btn-action dare-action mb-3">
+                            <motion.button whileTap={{ scale: 0.95 }} onClick={handlePassTheChain} className="btn-action dare-action mb-3">
                                 🔗 Continue the Chain
-                            </button>
+                            </motion.button>
                         )}
-                        <button onClick={resetChallenge} className="btn-action bg-white! text-black!">
+                        <motion.button whileTap={{ scale: 0.95 }} onClick={resetChallenge} className="btn-action bg-white! text-black!">
                             🔄 Play Again
-                        </button>
+                        </motion.button>
                     </div>
                 ) : (
                     <>
@@ -163,9 +164,9 @@ export function ChallengeCard({ game }: Props) {
                             {isT ? (
                                 /* TRUTH ACTIONS */
                                 !isAnsweringTruth ? (
-                                    <button onClick={() => setIsAnsweringTruth(true)} className={`btn-action ${actionClass}`}>
+                                    <motion.button whileTap={{ scale: 0.95 }} onClick={() => setIsAnsweringTruth(true)} className={`btn-action ${actionClass}`}>
                                         Spill The Truth
-                                    </button>
+                                    </motion.button>
                                 ) : (
                                     <div className="flex flex-col gap-2">
                                         <textarea
@@ -177,7 +178,7 @@ export function ChallengeCard({ game }: Props) {
                                             className="w-full p-3 rounded-xl bg-ref-bg-warm border border-ref-text/20 text-ref-text resize-none min-h-[80px]"
                                             disabled={isTxBusy}
                                         />
-                                        <button onClick={handleTruthSubmit} disabled={isVerifying || isTxBusy} className={`btn-action ${actionClass}`}>
+                                        <motion.button whileTap={{ scale: 0.95 }} onClick={handleTruthSubmit} disabled={isVerifying || isTxBusy} className={`btn-action ${actionClass}`}>
                                             {isTxBusy
                                                 ? "⏳ Submitting onchain..."
                                                 : isVerifying
@@ -185,32 +186,32 @@ export function ChallengeCard({ game }: Props) {
                                                     : mode === "SOCIAL"
                                                         ? "Submit & Challenge Friend"
                                                         : "Submit & Post to Feed"}
-                                        </button>
+                                        </motion.button>
                                     </div>
                                 )
                             ) : (
                                 /* DARE ACTIONS */
                                 <>
-                                    <button onClick={handleDareAction} className={`btn-action ${actionClass}`} disabled={isTxBusy || isVerifying}>
+                                    <motion.button whileTap={{ scale: 0.95 }} onClick={handleDareAction} className={`btn-action ${actionClass}`} disabled={isTxBusy || isVerifying}>
                                         {isTxBusy || isVerifying ? "⏳ Submitting onchain..." : "1. Do The Dare"}
-                                    </button>
+                                    </motion.button>
                                     {!['none', 'cast'].includes(currentChallenge.requirement) && (
-                                        <button onClick={handleVerifyDare} disabled={isVerifying || isTxBusy} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">
+                                        <motion.button whileTap={{ scale: 0.95 }} onClick={handleVerifyDare} disabled={isVerifying || isTxBusy} className="btn-secondary border-[#8b5cf6]! text-[#7c3aed]!">
                                             {isTxBusy
                                                 ? "⏳ Verifying onchain..."
                                                 : isVerifying
                                                     ? "Verifying Onchain 🔍..."
                                                     : "2. Verify My Action 🛡️"}
-                                        </button>
+                                        </motion.button>
                                     )}
                                 </>
                             )}
 
                             {/* Run Away button */}
                             {!isAnsweringTruth && (
-                                <button onClick={resetChallenge} className="btn-secondary" disabled={isTxBusy}>
+                                <motion.button whileTap={{ scale: 0.95 }} onClick={resetChallenge} className="btn-secondary" disabled={isTxBusy}>
                                     <span className="wiggle inline-block">🐔</span> Run Away (Coward)
-                                </button>
+                                </motion.button>
                             )}
                         </div>
                     </>

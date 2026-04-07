@@ -11,6 +11,8 @@ import { ChallengeHistoryScreen } from "@/app/components/screens/ChallengeHistor
 import { FloatingNavButton } from "@/app/components/FloatingNavButton";
 import type { TabId } from "@/app/lib/types";
 
+import { motion, AnimatePresence } from "framer-motion";
+
 function HomeContent() {
   const searchParams = useSearchParams();
   const challengeId = searchParams.get("challenge");
@@ -26,6 +28,12 @@ function HomeContent() {
 
   if (game.isAuthLoading) return <LoadingScreen />;
 
+  const pageVariants = {
+    initial: { opacity: 0, y: 10 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0, y: -10 },
+  };
+
   return (
     <>
       <FloatingNavButton
@@ -34,11 +42,47 @@ function HomeContent() {
         avatarUrl={profile.userProfile?.pfp_url}
         xp={profile.userProfile?.total_xp}
       />
-      {activeTab === "play" && <PlayScreen game={game} />}
-      {activeTab === "profile" && <ProfileScreen profile={profile} />}
-      {activeTab === "history" && (
-        <ChallengeHistoryScreen onBack={() => setActiveTab("profile")} />
-      )}
+      <AnimatePresence mode="wait">
+        {activeTab === "play" && (
+          <motion.div
+            key="play"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            transition={{ duration: 0.2 }}
+            className="w-full h-full"
+          >
+            <PlayScreen game={game} />
+          </motion.div>
+        )}
+        {activeTab === "profile" && (
+          <motion.div
+            key="profile"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            transition={{ duration: 0.2 }}
+            className="w-full h-full"
+          >
+            <ProfileScreen profile={profile} />
+          </motion.div>
+        )}
+        {activeTab === "history" && (
+          <motion.div
+            key="history"
+            variants={pageVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            transition={{ duration: 0.2 }}
+            className="w-full h-full"
+          >
+            <ChallengeHistoryScreen onBack={() => setActiveTab("profile")} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { motion } from "framer-motion";
 import type { TabId } from "@/app/lib/types";
 
 interface Props {
@@ -18,7 +19,8 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
     return (
         <>
             {isPlay ? (
-                <button
+                <motion.button
+                    whileTap={{ scale: 0.85 }}
                     className="floating-avatar-only"
                     onClick={() => onSwitch("profile")}
                 >
@@ -33,16 +35,17 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                     ) : (
                         <span className="floating-nav-avatar-fallback">👤</span>
                     )}
-                </button>
+                </motion.button>
             ) : isProfile ? (
                 /* Profile screen: Play button on the left */
-                <button
+                <motion.button
+                    whileTap={{ scale: 0.9 }}
                     className="floating-nav-btn"
                     onClick={() => onSwitch("play")}
                 >
                     <span className="text-[1.2rem]">🎮</span>
                     <span className="floating-nav-label">Play</span>
-                </button>
+                </motion.button>
             ) : isHistory ? (
                 /* History screen: no floating nav — header has its own back button */
                 null
@@ -58,13 +61,14 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
 
             {/* History button — profile screen only, on the right */}
             {isProfile && (
-                <button
+                <motion.button
+                    whileTap={{ scale: 0.9 }}
                     className="floating-history-btn"
                     onClick={() => onSwitch("history")}
                     aria-label="Challenge History"
                 >
                     <span className="text-[1.3rem]">📜</span>
-                </button>
+                </motion.button>
             )}
         </>
     );

@@ -358,7 +358,7 @@ Overall   ██████████████████░░  95%
 
 3. **🟢 Frontend Polish**
    - ~~Challenge history screen~~ ✅ Done (ChallengeHistoryScreen + FloatingNavButton history tab)
-   - Animasi dan micro-interactions tambahan
+   - ~~Animasi dan micro-interactions tambahan~~ ✅ Done (Framer Motion: Tab transitions, card/button stagger & tap scales)
    - Error handling dan retry logic yang lebih robust
 
 ---
