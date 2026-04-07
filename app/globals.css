@@ -1810,9 +1810,10 @@
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 16px 6px 8px;
-  border-radius: 100px;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   border: 1px solid rgba(68, 57, 52, 0.12);
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(16px);
@@ -1821,9 +1822,8 @@
   cursor: pointer;
   transition: all 0.3s ease;
   color: var(--ref-text);
-  font-weight: 700;
-  font-size: 0.85rem;
 }
+
 
 .floating-history-btn:hover {
   transform: translateY(-2px);

@@ -63,8 +63,7 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
                     onClick={() => onSwitch("history")}
                     aria-label="Challenge History"
                 >
-                    <span className="text-[1.1rem]">📜</span>
-                    <span className="floating-nav-label">History</span>
+                    <span className="text-[1.3rem]">📜</span>
                 </button>
             )}
         </>
