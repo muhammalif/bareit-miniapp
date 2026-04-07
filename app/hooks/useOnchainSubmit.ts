@@ -6,6 +6,7 @@ import { keccak256, toHex, parseEther } from "viem";
 import { BAREIT_CHALLENGE_ABI } from "@/app/lib/abi/BareItChallengeABI";
 import { BAREIT_COWARD_ABI } from "@/app/lib/abi/BareItCowardABI";
 import { BAREIT_CONTRACT_ADDRESS, BAREIT_COWARD_ADDRESS } from "@/app/lib/constants";
+import { baseSepolia } from "wagmi/chains";
 
 export type OnchainStatus = "idle" | "pending" | "confirming" | "confirmed" | "error";
 
@@ -93,6 +94,7 @@ export function useOnchainSubmit() {
         setTxError(null);
         try {
             const hash = await writeContractAsync({
+                chainId: baseSepolia.id,
                 address: BAREIT_COWARD_ADDRESS,
                 abi: BAREIT_COWARD_ABI,
                 functionName: "mint",
@@ -117,6 +119,7 @@ export function useOnchainSubmit() {
         setTxError(null);
         try {
             const hash = await sendTransactionAsync({
+                chainId: baseSepolia.id,
                 to: "0x000000000000000000000000000000000000dEaD",
                 value: parseEther("0.0001"),
             });

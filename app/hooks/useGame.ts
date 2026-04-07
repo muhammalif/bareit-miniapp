@@ -150,10 +150,10 @@ export function useGame(incomingChallengeId?: string | null) {
                     alert("Failed to submit challenge response.");
                     return;
                 }
+                setIsSuccess(true);
                 await sdk.actions.composeCast({
                     text: `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`,
                 });
-                setIsSuccess(true);
                 return;
             }
 
@@ -190,10 +190,10 @@ export function useGame(incomingChallengeId?: string | null) {
                 proofTxHash: txHash,
             });
 
+            setIsSuccess(true);
             await sdk.actions.composeCast({
                 text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`,
             });
-            setIsSuccess(true);
         } catch (error) {
             console.error("Cast failed", error);
         } finally {
@@ -271,11 +271,12 @@ export function useGame(incomingChallengeId?: string | null) {
                 setIsVerifying(false);
 
                 if (txHashCast) {
+                    await finalizeDareSession(txHashCast);
+                    setIsSuccess(true);
+                    
                     sdk.actions.composeCast({
                         text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`,
                     });
-                    void finalizeDareSession(txHashCast);
-                    setIsSuccess(true);
                 }
                 break;
             case "mint":
@@ -284,11 +285,12 @@ export function useGame(incomingChallengeId?: string | null) {
                 setIsVerifying(false);
 
                 if (txHashMint) {
+                    await finalizeDareSession(txHashMint);
+                    setIsSuccess(true);
+
                     sdk.actions.composeCast({
                         text: `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`,
                     });
-                    void finalizeDareSession(txHashMint);
-                    setIsSuccess(true);
                 }
                 break;
             case "transfer":
@@ -297,11 +299,12 @@ export function useGame(incomingChallengeId?: string | null) {
                 setIsVerifying(false);
 
                 if (txHashTransfer) {
+                    await finalizeDareSession(txHashTransfer);
+                    setIsSuccess(true);
+
                     sdk.actions.composeCast({
                         text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`,
                     });
-                    void finalizeDareSession(txHashTransfer);
-                    setIsSuccess(true);
                 }
                 break;
             case "follow":
