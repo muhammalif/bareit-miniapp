@@ -1,5 +1,7 @@
 import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP, BASESCAN_TX_URL } from "@/app/lib/constants";
 import { motion } from "framer-motion";
+import confetti from "canvas-confetti";
+import { useEffect } from "react";
 
 import type { GameState } from "@/app/hooks/useGame";
 
@@ -59,6 +61,17 @@ export function ChallengeCard({ game }: Props) {
         handlePassTheChain,
         resetChallenge,
     } = game;
+
+    useEffect(() => {
+        if (isSuccess) {
+            confetti({
+                particleCount: 100,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ff7800', '#f97316', '#fbbf24', '#fff']
+            });
+        }
+    }, [isSuccess]);
 
     if (!currentChallenge) return null;
 

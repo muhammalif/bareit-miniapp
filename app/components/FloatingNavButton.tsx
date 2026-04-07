@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import type { TabId } from "@/app/lib/types";
+import { AnimatedNumber } from "@/app/components/AnimatedNumber";
 
 interface Props {
     activeTab: TabId;
@@ -55,7 +56,7 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
             {isPlay && (
                 <div className="xp-badge" aria-label={`${xp ?? 0} XP earned`} role="status">
                     <span aria-hidden="true">⚡</span>
-                    <span>{xp ?? 0}</span>
+                    <AnimatedNumber value={xp ?? 0} />
                 </div>
             )}
 

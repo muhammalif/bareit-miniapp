@@ -1,6 +1,7 @@
 
 import Image from "next/image";
 import type { ProfileState } from "@/app/hooks/useProfile";
+import { AnimatedNumber } from "@/app/components/AnimatedNumber";
 
 interface Props {
     profile: ProfileState;
@@ -59,7 +60,7 @@ export function ProfileScreen({ profile }: Props) {
                         Labels simplified to "XP" (not "Total XP") to feel less corporate. */}
                     <div className="profile-stats-bar slide-up-1">
                         <div className="profile-stat-cell profile-stat-xp">
-                            <span className="profile-stat-big">{userProfile?.total_xp ?? 0}</span>
+                            <span className="profile-stat-big"><AnimatedNumber value={userProfile?.total_xp ?? 0} /></span>
                             <span className="profile-stat-label">XP</span>
                         </div>
                         <div className="profile-stat-divider" />
@@ -71,7 +72,9 @@ export function ProfileScreen({ profile }: Props) {
                         </div>
                         <div className="profile-stat-divider" />
                         <div className="profile-stat-cell">
-                            <span className="profile-stat-medium">🔥 {userProfile?.streak_count ?? 0}</span>
+                            <span className="profile-stat-medium">
+                                <span className={(userProfile?.streak_count ?? 0) > 0 ? "icon-flame-glow" : ""}>🔥</span> {userProfile?.streak_count ?? 0}
+                            </span>
                             <span className="profile-stat-label">Streak</span>
                         </div>
                     </div>
