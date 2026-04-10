@@ -7,7 +7,7 @@ import { farcasterMiniApp } from "@farcaster/miniapp-wagmi-connector";
 import { MiniAppProvider } from "@/app/providers/MiniAppProvider";
 
 const config = createConfig({
-  chains: [baseSepolia, base],
+  chains: [base, baseSepolia],
   transports: {
     [baseSepolia.id]: http(),
     [base.id]: http(),

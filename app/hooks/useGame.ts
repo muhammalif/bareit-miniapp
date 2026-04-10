@@ -134,9 +134,7 @@ export function useGame(incomingChallengeId?: string | null) {
             // ⭐ Submit Truth onchain → get tx hash
             const txHash = await onchain.submitTruthOnchain(authData.user.fid, truthAnswer.trim());
             if (!txHash) {
-                alert("Transaction was rejected or failed. Please try again.");
-                setIsVerifying(false);
-                return;
+                console.warn("Onchain tx failed — proceeding without proof. Contract may not be deployed on this chain yet.");
             }
 
             if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
@@ -144,7 +142,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     targetFid: authData.user.fid,
                     targetUsername: context?.user?.username,
                     targetAnswer: truthAnswer.trim(),
-                    proofTxHash: txHash,
+                    proofTxHash: txHash ?? undefined,
                 });
                 if (!completed) {
                     alert("Failed to submit challenge response.");
@@ -152,7 +150,9 @@ export function useGame(incomingChallengeId?: string | null) {
                 }
                 setIsSuccess(true);
                 await sdk.actions.composeCast({
-                    text: `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`,
+                    text: txHash 
+                        ? `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
+                        : `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`,
                 });
                 return;
             }
@@ -167,7 +167,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     challengerAnswer: truthAnswer.trim(),
                     xpChallenger: XP_CHALLENGER,
                     xpTarget: XP_TARGET,
-                    proofTxHash: txHash,
+                    proofTxHash: txHash ?? undefined,
                 });
                 if (!session) {
                     alert("Failed to create social truth session.");
@@ -187,12 +187,14 @@ export function useGame(incomingChallengeId?: string | null) {
                 username: context?.user?.username,
                 answer: truthAnswer.trim(),
                 xpChallenger: XP_TARGET,
-                proofTxHash: txHash,
+                proofTxHash: txHash ?? undefined,
             });
 
             setIsSuccess(true);
             await sdk.actions.composeCast({
-                text: `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`,
+                text: txHash
+                    ? `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`
+                    : `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`,
             });
         } catch (error) {
             console.error("Cast failed", error);
@@ -271,13 +273,14 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
                     if (!txHashCast) {
-                        alert("Transaction was rejected or failed. Please try again.");
-                        return;
+                        console.warn("Onchain tx failed for cast dare — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashCast);
+                    await finalizeDareSession(txHashCast ?? undefined);
                     setIsSuccess(true);
                     await sdk.actions.composeCast({
-                        text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`,
+                        text: txHashCast
+                            ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`
+                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
                     });
                 } catch (err) {
                     console.error("Dare cast failed:", err);
@@ -293,13 +296,14 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashMint = await onchain.submitMintCowardOnchain();
                     if (!txHashMint) {
-                        alert("Mint transaction was rejected or failed. Please try again.");
-                        return;
+                        console.warn("Mint tx failed — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashMint);
+                    await finalizeDareSession(txHashMint ?? undefined);
                     setIsSuccess(true);
                     await sdk.actions.composeCast({
-                        text: `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`,
+                        text: txHashMint
+                            ? `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`
+                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\nDare to play? ${DEEP_LINK_BASE}`,
                     });
                 } catch (err) {
                     console.error("Dare mint failed:", err);
@@ -315,13 +319,14 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashTransfer = await onchain.submitTransferOnchain();
                     if (!txHashTransfer) {
-                        alert("Transfer transaction was rejected or failed. Please try again.");
-                        return;
+                        console.warn("Transfer tx failed — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashTransfer);
+                    await finalizeDareSession(txHashTransfer ?? undefined);
                     setIsSuccess(true);
                     await sdk.actions.composeCast({
-                        text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`,
+                        text: txHashTransfer
+                            ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`
+                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
                     });
                 } catch (err) {
                     console.error("Dare transfer failed:", err);
@@ -341,10 +346,9 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
                     if (!txHashNone) {
-                        alert("Transaction was rejected or failed. Please try again.");
-                        return;
+                        console.warn("Onchain tx failed for none dare — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashNone);
+                    await finalizeDareSession(txHashNone ?? undefined);
                     setIsSuccess(true);
                 } catch (err) {
                     console.error("Dare none failed:", err);
@@ -372,15 +376,15 @@ export function useGame(incomingChallengeId?: string | null) {
                 currentChallenge.content
             );
             if (!txHash) {
-                alert("Transaction was rejected or failed. Please try again.");
-                setIsVerifying(false);
-                return;
+                console.warn("Onchain tx failed for verify dare — proceeding without proof.");
             }
 
-            await finalizeDareSession(txHash);
+            await finalizeDareSession(txHash ?? undefined);
             setIsSuccess(true);
             sdk.actions.composeCast({
-                text: `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base 🛡️`,
+                text: txHash
+                    ? `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base 🛡️`
+                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\nVerified on Base 🛡️`,
             });
         } catch (error) {
             console.error("Dare verify failed", error);

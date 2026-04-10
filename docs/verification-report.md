@@ -308,6 +308,126 @@ Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya
 
 ---
 
+15. **XP Tetap Tidak Masuk Setelah Fix Bug #13 — Farcaster Wallet Tidak Support Base Sepolia**
+    * **Ditemukan:** 2026-04-10, re-testing SOLO Dare setelah deploy fix Bug #13
+    * **Gejala:**
+        - Bug #13 sudah di-fix dan di-deploy ✅
+        - Namun Dare di SOLO mode **tetap tidak merekam XP** ❌
+        - `last_active` di profiles table **ter-update** (artinya `ensureProfileExists` berjalan) ✅
+        - Tabel `challenges` **tidak ada record baru** ❌
+        - Wallet **tetap tidak menampilkan gas fee popup** ❌
+
+    * **Root Cause — 2 Masalah Arsitektur:**
+
+      **Bug A (KRITIKAL) — Farcaster MiniApp Wallet Hanya Support Base Mainnet:**
+
+        Investigasi BaseScan menunjukkan:
+        | Chain | Address | Tipe | Transactions |
+        |-------|---------|------|-------------|
+        | Base Sepolia (84532) | `0xeAF9F1Ee...` | ✅ Contract (Unverified) | **1** (deployment only) |
+        | Base Mainnet (8453) | `0xeAF9F1Ee...` | ❌ EOA (bukan contract) | 2 |
+
+        Contract `BareItChallenge` hanya di-deploy ke **Base Sepolia** (`chain-84532`), dikonfirmasi oleh `ignition/deployments/chain-84532/deployed_addresses.json`.
+
+        Fix Bug #13 menambahkan `chainId: baseSepolia.id` — ini **secara eksplisit memaksa** wallet Farcaster untuk menandatangani transaksi di Sepolia, tapi **Farcaster MiniApp connector (`farcasterMiniApp()`) hanya mendukung Base Mainnet** di production (Warpcast).
+
+        Akibat: `writeContractAsync` selalu gagal → return `null` → flow berhenti.
+
+      **Bug B (KRITIKAL) — Game Logic Coupling: Onchain Failure = Total Failure:**
+
+        Semua handler (`handleTruthSubmit`, `handleDareAction`, `handleVerifyDare`) memiliki pola:
+        ```typescript
+        const txHash = await onchain.submitDareOnchain(...);
+        if (!txHash) {
+            alert("Transaction was rejected or failed.");
+            return;  // ← SELURUH FLOW BERHENTI
+        }
+        await finalizeDareSession(txHash);  // ← DB SAVE TIDAK PERNAH DIPANGGIL
+        ```
+
+        Ini berarti jika onchain gagal (karena alasan apapun — chain salah, wallet reject, no gas), maka **DB save tidak pernah terjadi** → tidak ada INSERT ke `challenges` → trigger XP tidak aktif → XP tidak masuk → History tidak ada.
+
+    * **Solusi yang Diterapkan (2026-04-10):**
+
+      **Fix A — Switch Chain Target ke Base Mainnet (`useOnchainSubmit.ts`):**
+        ```typescript
+        // SEBELUM (BUGGY — memaksa Sepolia)
+        import { baseSepolia } from "wagmi/chains";
+        chainId: baseSepolia.id,
+
+        // SESUDAH (FIXED — target Mainnet)
+        import { base } from "wagmi/chains";
+        chainId: base.id,
+        ```
+        Semua 4 fungsi (`submitTruthOnchain`, `submitDareOnchain`, `submitMintCowardOnchain`, `submitTransferOnchain`) diubah.
+
+        > ⚠️ **PENTING:** Contract `BareItChallenge` dan `BareItCoward` **belum di-deploy ke Base Mainnet**. Oleh karena itu, transaksi onchain akan tetap gagal sampai re-deploy dilakukan. Namun, Fix B memastikan game tetap berjalan tanpa onchain.
+
+      **Fix B — Decouple DB Save dari Onchain Success (`useGame.ts`):**
+        ```typescript
+        // SEBELUM (BUGGY — onchain failure = total failure)
+        const txHash = await onchain.submitDareOnchain(...);
+        if (!txHash) {
+            alert("Transaction was rejected or failed.");
+            return;  // ← GAME BERHENTI
+        }
+        await finalizeDareSession(txHash);
+
+        // SESUDAH (FIXED — onchain bersifat opsional)
+        const txHash = await onchain.submitDareOnchain(...);
+        if (!txHash) {
+            console.warn("Onchain tx failed — proceeding without proof.");
+        }
+        await finalizeDareSession(txHash ?? undefined);
+        setIsSuccess(true);
+        ```
+        Sekarang: jika onchain gagal, game **tetap melanjutkan** → DB save berjalan → XP masuk → History terekam. Onchain proof menjadi **bonus opsional**, bukan blocker.
+
+      **Fix C — Reorder Chain Priority di Wagmi Config (`providers.tsx`):**
+        ```typescript
+        // SEBELUM: baseSepolia sebagai default
+        chains: [baseSepolia, base],
+
+        // SESUDAH: base (mainnet) sebagai default
+        chains: [base, baseSepolia],
+        ```
+
+      **Fix D — Update Default BASESCAN_TX_URL (`constants.ts`):**
+        ```typescript
+        // SEBELUM: default ke Sepolia
+        export const BASESCAN_TX_URL = process.env.NEXT_PUBLIC_CHAIN_ENV === 'mainnet'
+            ? 'https://basescan.org/tx/' : 'https://sepolia.basescan.org/tx/';
+
+        // SESUDAH: default ke Mainnet
+        export const BASESCAN_TX_URL = process.env.NEXT_PUBLIC_CHAIN_ENV === 'testnet'
+            ? 'https://sepolia.basescan.org/tx/' : 'https://basescan.org/tx/';
+        ```
+
+    * **Dampak ke Semua Mode:**
+
+      | Mode | Sebelum Fix | Sesudah Fix |
+      |------|------------|-------------|
+      | SOLO Truth | ❌ Onchain gagal → XP tidak masuk | ✅ XP masuk, onchain proof opsional |
+      | SOLO Dare | ❌ Onchain gagal → XP tidak masuk | ✅ XP masuk, onchain proof opsional |
+      | SOCIAL Truth | ❌ Onchain gagal → session tidak dibuat | ✅ Session dibuat, onchain proof opsional |
+      | SOCIAL Dare | ❌ Onchain gagal → XP tidak masuk | ✅ XP masuk, onchain proof opsional |
+      | Dare Verify | ❌ Onchain gagal → XP tidak masuk | ✅ XP masuk, onchain proof opsional |
+
+    * **Langkah Lanjutan (TODO):**
+        - [ ] **Re-deploy** `BareItChallenge` dan `BareItCoward` ke **Base Mainnet** via Hardhat
+        - [ ] Update `BAREIT_CONTRACT_ADDRESS` dan `BAREIT_COWARD_ADDRESS` di `constants.ts` dengan address mainnet baru
+        - [ ] Setelah re-deploy, onchain proof akan aktif kembali secara otomatis (cast text akan include `🔗 Proof: ...`)
+
+    * **File yang Diubah:**
+        - `app/hooks/useOnchainSubmit.ts` — Switch `baseSepolia` → `base` di 4 fungsi
+        - `app/hooks/useGame.ts` — Decouple semua 6 handler dari onchain dependency
+        - `app/providers.tsx` — Reorder `chains` priority
+        - `app/lib/constants.ts` — Flip `BASESCAN_TX_URL` default
+
+    * **Status:** ✅ Fixed (2026-04-10)
+
+---
+
 ## 🔒 RLS Policies Summary
 
 Sebagai referensi tambahan untuk keamanan database `bareit-miniapp`:
