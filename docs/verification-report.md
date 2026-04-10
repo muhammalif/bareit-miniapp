@@ -2,7 +2,7 @@
 
 Verifikasi temuan dari [game-workflow.md](./game-workflow.md) dan pengembangan lanjutan berdasarkan pengecekan **codebase + database Supabase**.
 
-> **Last Updated:** 2026-03-28
+> **Last Updated:** 2026-04-10
 
 ---
 
@@ -91,7 +91,141 @@ Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya
         - Gunakan mainnet URL jika chain = Base Mainnet, Sepolia URL jika chain = Sepolia
         - Tidak fix root cause tapi setidaknya link BaseScan menjadi benar
 
-    * **Status:** ⚠️ Pending Fix
+    * **Status:** ✅ Fixed (2026-04-10) — Tambahan `chainId: baseSepolia.id` di `submitDareOnchain` dan `submitTruthOnchain` memaksa Wagmi untuk selalu menarget Base Sepolia, sehingga chain mismatch tidak lagi terjadi.
+
+---
+
+13. **Dare XP Tidak Masuk ke Profile & History Setelah Submit + Cast**
+    * **Ditemukan:** 2026-04-10, testing SOLO Dare via Farcaster mobile app (Warpcast)
+    * **Gejala:**
+        - Dare challenge berhasil diselesaikan → Success screen "CHALLENGE CLEARED!" muncul ✅
+        - Namun XP di Profile **tidak bertambah** ❌
+        - Challenge **tidak muncul di History** ❌
+        - DB `challenges` table: **tidak ada record baru** setelah Apr 4 ❌
+        - Wallet **tidak menampilkan gas fee popup** → indikasi tx tidak pernah dikirim ❌
+
+    * **Root Cause — 4 Bug Berlapis:**
+
+      **Bug A (KRITIKAL) — `chainId` Hilang di `submitDareOnchain` & `submitTruthOnchain`:**
+        - Di `useOnchainSubmit.ts`, fungsi `submitDareOnchain` dan `submitTruthOnchain` tidak menyertakan `chainId: baseSepolia.id` dalam parameter `writeContractAsync`
+        - Bandingkan: `submitMintCowardOnchain` dan `submitTransferOnchain` sudah benar dengan `chainId`
+        - Akibat: jika wallet user aktif di Base Mainnet (default Farcaster mobile), `writeContractAsync` gagal atau menolak karena kontrak hanya ada di Sepolia → return `null`
+        - `if (!txHash)` → `finalizeDareSession` **tidak pernah dipanggil** → tidak ada INSERT ke `challenges` → trigger XP tidak aktif
+
+      **Bug B (KRITIKAL) — `finalizeDareSession` Menggunakan `void` (case `none`):**
+        ```typescript
+        // SEBELUM (BUGGY)
+        void finalizeDareSession(txHashNone);  // error silently discarded!
+        ```
+        Error apapun di dalam `finalizeDareSession` (DB error, RPC error) tidak pernah di-surface ke user.
+
+      **Bug C (MEDIUM) — `setIsVerifying(false)` Terlalu Cepat (case `cast`, `mint`, `transfer`):**
+        ```typescript
+        // SEBELUM (BUGGY)
+        const txHash = await onchain.submitDareOnchain(...);
+        setIsVerifying(false);  // ← UI di-reset sebelum DB selesai disimpan
+        if (txHash) {
+            await finalizeDareSession(txHash);  // masih async, tapi spinner sudah hilang
+        }
+        ```
+
+      **Bug D (MEDIUM) — `composeCast` Tidak Di-`await`:**
+        ```typescript
+        // SEBELUM (BUGGY)
+        sdk.actions.composeCast({ ... });  // fire-and-forget, tanpa await
+        ```
+
+    * **Solusi yang Diterapkan (2026-04-10):**
+
+      **Fix A — Tambah `chainId: baseSepolia.id` di kedua fungsi (`useOnchainSubmit.ts`):**
+        ```typescript
+        // submitTruthOnchain
+        const hash = await writeContractAsync({
+            chainId: baseSepolia.id,  // ← DITAMBAHKAN
+            address: BAREIT_CONTRACT_ADDRESS,
+            functionName: "submitTruth",
+            ...
+        });
+
+        // submitDareOnchain
+        const hash = await writeContractAsync({
+            chainId: baseSepolia.id,  // ← DITAMBAHKAN
+            address: BAREIT_CONTRACT_ADDRESS,
+            functionName: "submitDare",
+            ...
+        });
+        ```
+
+      **Fix B, C, D — Restrukturisasi `handleDareAction` (`useGame.ts`):**
+        - Semua case (`cast`, `mint`, `transfer`, `none`) dibungkus dengan `try/catch/finally`
+        - `setIsVerifying(false)` dipindah ke `finally` block
+        - `void` dihapus, diganti `await finalizeDareSession(txHash)`
+        - `composeCast` di-`await` di semua case
+
+    * **Status:** ✅ Fixed (2026-04-10)
+
+---
+
+14. **Impact Analysis — Bug #13 Terhadap Semua Mode Game**
+    * **Ditemukan dan Dianalisa:** 2026-04-10
+
+    * **Ringkasan Dampak:**
+
+      | Mode | Tipe | Handler | Terpengaruh Fix A (`chainId`) | Terpengaruh Fix B/C/D (`try/catch`) | Status Sebelum Fix |
+      |------|------|---------|-------------------------------|--------------------------------------|--------------------|
+      | SOLO | Truth | `handleTruthSubmit` | ✅ Ya — `submitTruthOnchain` dipanggil | ⚠️ Sebagian — sudah ada `try/catch/finally`, tapi `setIsVerifying(false)` duplikat di line 138 | XP bisa gagal jika chain salah |
+      | SOLO | Dare | `handleDareAction` | ✅ Ya — `submitDareOnchain` dipanggil | ✅ Ya — semua case diperbaiki | XP & History tidak masuk |
+      | SOCIAL | Truth (Challenger) | `handleTruthSubmit` | ✅ Ya — `submitTruthOnchain` dipanggil | ⚠️ Sebagian — sama seperti SOLO Truth | Session bisa gagal jika chain salah |
+      | SOCIAL | Truth (Target / Showdown) | `handleTruthSubmit` (isIncomingMode) | ✅ Ya — `submitTruthOnchain` dipanggil | ⚠️ Sebagian — idem | completeTruthChallenge bisa gagal |
+      | SOCIAL | Dare (Starter) | `handleDareAction` | ✅ Ya — `submitDareOnchain` dipanggil | ✅ Ya — semua case diperbaiki | XP & History tidak masuk |
+      | SOCIAL | Dare Chain (Participant) | `handleDareAction` | ✅ Ya — `submitDareOnchain` dipanggil | ✅ Ya — semua case diperbaiki | XP & History tidak masuk |
+      | SOLO/SOCIAL | Dare Verify | `handleVerifyDare` | ✅ Ya — `submitDareOnchain` dipanggil | ⬜ Tidak — sudah punya `try/catch/finally` yang benar | XP bisa gagal jika chain salah |
+
+    * **Kesimpulan per Mode:**
+
+      **SOLO Truth:**
+        - **Langsung terpengaruh** oleh Fix A (`chainId`)
+        - `handleTruthSubmit` sudah memiliki struktur `try/catch/finally` yang correct
+        - Catatan kecil: terdapat `setIsVerifying(false)` manual di line 138 (di dalam `try` block) yang redundan karena `finally` sudah menanganinya — tidak kritis tapi bisa dirapikan
+
+      **SOLO Dare:**
+        - **Paling terdampak** — ini adalah use case yang ditemukan bugnya
+        - Terpengaruh Fix A dan Fix B/C/D secara penuh
+        - Setelah fix: XP akan masuk ke profile via DB trigger, History akan terbaca ✅
+
+      **SOCIAL Truth (Challenger):**
+        - Terpengaruh Fix A
+        - Jika `submitTruthOnchain` gagal (chain salah), session dibuat dengan status `PENDING` tapi **tanpa `proof_tx_hash`**
+        - Setelah Fix A: chain diarahkan secara eksplisit → tx berhasil → `proof_tx_hash` tersimpan ✅
+
+      **SOCIAL Truth (Target / Showdown):**
+        - Terpengaruh Fix A
+        - `completeTruthChallenge` memanggil UPDATE ke row yang status-nya `PENDING → COMPLETED` → trigger `handle_challenge_xp` aktif → **XP challenger dan target diberikan bersamaan** saat ini
+        - Setelah Fix A: chain benar → tx berhasil → update row berlanjut → XP diberikan ke kedua pihak ✅
+
+      **SOCIAL Dare (Starter & Chain Participant):**
+        - Terpengaruh Fix A dan Fix B/C/D penuh
+        - `createDareChainEntry` dipanggil di `finalizeDareSession` (mode SOCIAL) dengan status `COMPLETED` langsung → trigger XP aktif
+        - Setelah fix: keduanya mendapat XP via trigger ✅
+
+    * **Alur Trigger XP yang Benar (setelah semua fix):**
+        ```
+        handleDareAction / handleTruthSubmit
+          └── submitDareOnchain / submitTruthOnchain (dengan chainId: baseSepolia.id)
+                └── txHash (valid)
+                      └── finalizeDareSession / createSoloSession / createTruthChallenge
+                            └── INSERT/UPDATE ke challenges (status: COMPLETED)
+                                  └── DB Trigger: handle_challenge_xp() FIRES
+                                        └── UPSERT ke profiles.total_xp ✅
+        ```
+
+    * **File yang Diubah:**
+        - `app/hooks/useOnchainSubmit.ts` — Tambah `chainId: baseSepolia.id` di 2 fungsi
+        - `app/hooks/useGame.ts` — Restrukturisasi `handleDareAction` (6 case)
+
+    * **Status:** ✅ Fixed (2026-04-10)
+
+---
 
 12. **Dare — Tidak Ada Onchain Proof untuk Requirement `cast` & `none`**
     * **Ditemukan:** 2026-04-04, testing SOLO Dare via Farcaster mobile app (Warpcast)
@@ -170,7 +304,7 @@ Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya
 
     * **Keterkaitan dengan Bug #11:** Bug ini berbeda dari Bug #11. Bug #12 adalah **onchain submission tidak pernah dipanggil sama sekali**. Bug #11 adalah **onchain submission berhasil dipanggil tapi tx dikirim ke chain yang salah (mainnet vs sepolia)**.
 
-    * **Status:** ✅ Fixed (Diintegrasikan di `handleDareAction` pada commit terbaru)
+    * **Status:** ✅ Fixed (Diintegrasikan di `handleDareAction` pada commit terbaru — dan diperkuat oleh Fix A pada Bug #13)
 
 ---
 
@@ -186,3 +320,4 @@ Sebagai referensi tambahan untuk keamanan database `bareit-miniapp`:
 
 > [!NOTE]
 > *Table* `profiles` sengaja tidak memiliki *INSERT policy* untuk client-side. Profile baru **hanya bisa dibuat** melalui database trigger (`SECURITY DEFINER`), via RPC `ensure_user_profile` yang mem-bypass RLS, atau via admin/service key.
+

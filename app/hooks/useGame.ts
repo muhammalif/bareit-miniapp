@@ -265,61 +265,96 @@ export function useGame(incomingChallengeId?: string | null) {
             case "swap":
                 sdk.actions.openUrl("https://app.uniswap.org/swap?chain=base");
                 break;
-            case "cast":
-                setIsVerifying(true);
-                const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
-                setIsVerifying(false);
 
-                if (txHashCast) {
+            case "cast": {
+                setIsVerifying(true);
+                try {
+                    const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                    if (!txHashCast) {
+                        alert("Transaction was rejected or failed. Please try again.");
+                        return;
+                    }
                     await finalizeDareSession(txHashCast);
                     setIsSuccess(true);
-                    
-                    sdk.actions.composeCast({
+                    await sdk.actions.composeCast({
                         text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`,
                     });
+                } catch (err) {
+                    console.error("Dare cast failed:", err);
+                    alert("Something went wrong. Please try again.");
+                } finally {
+                    setIsVerifying(false);
                 }
                 break;
-            case "mint":
-                setIsVerifying(true);
-                const txHashMint = await onchain.submitMintCowardOnchain();
-                setIsVerifying(false);
+            }
 
-                if (txHashMint) {
+            case "mint": {
+                setIsVerifying(true);
+                try {
+                    const txHashMint = await onchain.submitMintCowardOnchain();
+                    if (!txHashMint) {
+                        alert("Mint transaction was rejected or failed. Please try again.");
+                        return;
+                    }
                     await finalizeDareSession(txHashMint);
                     setIsSuccess(true);
-
-                    sdk.actions.composeCast({
+                    await sdk.actions.composeCast({
                         text: `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`,
                     });
+                } catch (err) {
+                    console.error("Dare mint failed:", err);
+                    alert("Something went wrong with the mint. Please try again.");
+                } finally {
+                    setIsVerifying(false);
                 }
                 break;
-            case "transfer":
-                setIsVerifying(true);
-                const txHashTransfer = await onchain.submitTransferOnchain();
-                setIsVerifying(false);
+            }
 
-                if (txHashTransfer) {
+            case "transfer": {
+                setIsVerifying(true);
+                try {
+                    const txHashTransfer = await onchain.submitTransferOnchain();
+                    if (!txHashTransfer) {
+                        alert("Transfer transaction was rejected or failed. Please try again.");
+                        return;
+                    }
                     await finalizeDareSession(txHashTransfer);
                     setIsSuccess(true);
-
-                    sdk.actions.composeCast({
+                    await sdk.actions.composeCast({
                         text: `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`,
                     });
+                } catch (err) {
+                    console.error("Dare transfer failed:", err);
+                    alert("Something went wrong with the transfer. Please try again.");
+                } finally {
+                    setIsVerifying(false);
                 }
                 break;
+            }
+
             case "follow":
                 sdk.actions.openUrl("https://warpcast.com/jessepollak");
                 break;
-            case "none":
-                setIsVerifying(true);
-                const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
-                setIsVerifying(false);
 
-                if (txHashNone) {
-                    void finalizeDareSession(txHashNone);
+            case "none": {
+                setIsVerifying(true);
+                try {
+                    const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                    if (!txHashNone) {
+                        alert("Transaction was rejected or failed. Please try again.");
+                        return;
+                    }
+                    await finalizeDareSession(txHashNone);
                     setIsSuccess(true);
+                } catch (err) {
+                    console.error("Dare none failed:", err);
+                    alert("Failed to save challenge result. Please try again.");
+                } finally {
+                    setIsVerifying(false);
                 }
                 break;
+            }
+
             default:
                 alert("Get your wallet ready! Onchain action coming soon.");
                 break;

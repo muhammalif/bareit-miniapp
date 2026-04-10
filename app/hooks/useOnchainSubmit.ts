@@ -48,6 +48,7 @@ export function useOnchainSubmit() {
         try {
             const answerHash = keccak256(toHex(answerText));
             const hash = await writeContractAsync({
+                chainId: baseSepolia.id,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitTruth",
@@ -73,6 +74,7 @@ export function useOnchainSubmit() {
         try {
             const proofHash = keccak256(toHex(proofText));
             const hash = await writeContractAsync({
+                chainId: baseSepolia.id,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitDare",
