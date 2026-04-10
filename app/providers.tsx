@@ -6,8 +6,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { farcasterMiniApp } from "@farcaster/miniapp-wagmi-connector";
 import { MiniAppProvider } from "@/app/providers/MiniAppProvider";
 
+const defaultChains = process.env.NEXT_PUBLIC_CHAIN_ENV === 'mainnet'
+  ? [base, baseSepolia] as const
+  : [baseSepolia, base] as const;
+
 const config = createConfig({
-  chains: [base, baseSepolia],
+  chains: defaultChains,
   transports: {
     [baseSepolia.id]: http(),
     [base.id]: http(),

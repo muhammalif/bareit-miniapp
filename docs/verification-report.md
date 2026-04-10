@@ -428,6 +428,30 @@ Berikut adalah ringkasan temuan, solusi yang telah diterapkan, beserta statusnya
 
 ---
 
+16. **DB Insert Silent Failure (XP Tetap Tidak Masuk) & Mismatch BaseScan URL**
+    * **Ditemukan:** 2026-04-10, lanjutan dari Bug #15
+    * **Gejala:**
+        - Popup gasfee muncul dan transaksi sukses, tapi saat diklik URL BaseScan tertulis "Not Found".
+        - XP dan challenge history **tetap** tidak masuk ke Supabase, meskipun flow aplikasi menyatakan berhasil dan Cast terkirim.
+    * **Root Cause:**
+        1.  **Mismatch BaseScan URL:** Pada Bug #15, target chain diubah secara *hardcode* menjadi `base.id` (Mainnet). Akibatnya, wallet memproses tx di Mainnet dan memberi hash Mainnet. Akan tetapi, jika user berjalan dalam mode `.env.local` `NEXT_PUBLIC_CHAIN_ENV=testnet`, URL yang di-generate adalah URL **Sepolia**. Tentu saja tx hash Mainnet tidak akan ditemukan di explorer Sepolia.
+        2.  **THE SILENT KILLER — `pg_net` Extension Hilang di Supabase:** Setelah ditelusuri via database logs, kegagalan insert ke tabel `challenges` (yang memanggil Supabase Function via `trigger_challenge_notification`) karena **schema "net" does not exist**. Postgres Extension `pg_net` tidak diaktifkan pada *project* `gzrggvbsyqizlynjkskc`!
+            Akibatnya, SEMUA INSERT ke `challenges` menghasilkan fatal error dari sisi Postgres. `challenges` tidak di-insert -> trigger `handle_challenge_xp` tidak berjalan -> XP gagal masuk, History kosong. Framework kita (di `useGame.ts`) hanya mencetak warning di console dan lanjut mengirim Cast, tanpa sadar DB save gagal sepenuhnya.
+    * **Solusi yang Diterapkan:**
+        - **Enable Extension (Database Level):** Aku mengeksekusi script SQL langsung ke Supabase untuk mengaktifkan `pg_net`:
+          ```sql
+          CREATE EXTENSION IF NOT EXISTS pg_net WITH SCHEMA extensions;
+          ```
+          *(Ini langsung memperbaiki masalah XP & History secara tuntas!)*
+        - **Dynamic Chain Targeting:** Menghapus *hardcode* Base Mainnet dari Bug #15. Sekarang semua `useOnchainSubmit` dan `providers.tsx` otomatis mengikuti `.env.local`:
+          ```typescript
+          const TARGET_CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ENV === 'mainnet' ? base.id : baseSepolia.id;
+          ```
+        Ini mengizinkan kamu untuk tetap *testing* di Base Sepolia tanpa harus deploy ke Mainnet, selama Farcaster Wallet / konektor yang kamu pakai saat ini mengizinkan testnet.
+    * **Status:** ✅ Fixed (2026-04-10)
+
+---
+
 ## 🔒 RLS Policies Summary
 
 Sebagai referensi tambahan untuk keamanan database `bareit-miniapp`:

@@ -6,9 +6,11 @@ import { keccak256, toHex, parseEther } from "viem";
 import { BAREIT_CHALLENGE_ABI } from "@/app/lib/abi/BareItChallengeABI";
 import { BAREIT_COWARD_ABI } from "@/app/lib/abi/BareItCowardABI";
 import { BAREIT_CONTRACT_ADDRESS, BAREIT_COWARD_ADDRESS } from "@/app/lib/constants";
-import { base } from "wagmi/chains";
+import { base, baseSepolia } from "wagmi/chains";
 
 export type OnchainStatus = "idle" | "pending" | "confirming" | "confirmed" | "error";
+
+const TARGET_CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ENV === 'mainnet' ? base.id : baseSepolia.id;
 
 export function useOnchainSubmit() {
     const [activeTxHash, setActiveTxHash] = useState<`0x${string}` | null>(null);
@@ -48,7 +50,7 @@ export function useOnchainSubmit() {
         try {
             const answerHash = keccak256(toHex(answerText));
             const hash = await writeContractAsync({
-                chainId: base.id,
+                chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitTruth",
@@ -74,7 +76,7 @@ export function useOnchainSubmit() {
         try {
             const proofHash = keccak256(toHex(proofText));
             const hash = await writeContractAsync({
-                chainId: base.id,
+                chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitDare",
@@ -96,7 +98,7 @@ export function useOnchainSubmit() {
         setTxError(null);
         try {
             const hash = await writeContractAsync({
-                chainId: base.id,
+                chainId: TARGET_CHAIN_ID,
                 address: BAREIT_COWARD_ADDRESS,
                 abi: BAREIT_COWARD_ABI,
                 functionName: "mint",
@@ -121,7 +123,7 @@ export function useOnchainSubmit() {
         setTxError(null);
         try {
             const hash = await sendTransactionAsync({
-                chainId: base.id,
+                chainId: TARGET_CHAIN_ID,
                 to: "0x000000000000000000000000000000000000dEaD",
                 value: parseEther("0.0001"),
             });
