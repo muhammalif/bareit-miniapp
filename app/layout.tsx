@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Slackey } from "next/font/google";
 import { SafeArea } from "@/app/components/SafeArea";
 import { farcasterConfig } from "@/farcaster.config";
 import { Providers } from "@/app/providers";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,6 +57,16 @@ export default function RootLayout({
       <html lang="en">
         <body className={`${plusJakartaSans.variable} ${slackey.variable}`}>
           <SafeArea>{children}</SafeArea>
+          <Toaster 
+            position="top-center" 
+            toastOptions={{
+              style: {
+                background: '#333',
+                color: '#fff',
+                borderRadius: '12px',
+              },
+            }} 
+          />
         </body>
       </html>
     </Providers>

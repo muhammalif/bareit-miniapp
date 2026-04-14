@@ -1,7 +1,7 @@
 import { ethers } from "hardhat";
 
 async function main() {
-  console.log("Memulai proses deployment BareItChallenge...");
+  console.log("Starting the BareItChallenge deployment process...");
 
   // Getting factory from smart contract
   const BareItChallenge = await ethers.getContractFactory("BareItChallenge");
@@ -9,12 +9,12 @@ async function main() {
   // Deploying contract
   const bareItChallenge = await BareItChallenge.deploy();
 
-  console.log("Menunggu proses deployment selesai...");
+  console.log("Waiting for the deployment process to complete...");
   await bareItChallenge.waitForDeployment();
 
   const address = await bareItChallenge.getAddress();
-  console.log(`✅ BareItChallenge berhasil di-deploy ke alamat (address): ${address}`);
-  console.log(`\nSilakan verifikasi contract dengan command berikut:`);
+  console.log(`✅ BareItChallenge successfully deployed to address: ${address}`);
+  console.log(`\nPlease verify the contract with the following command:`);
   console.log(`npx hardhat verify --network base_sepolia ${address}`);
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useWriteContract, useSendTransaction, useWaitForTransactionReceipt } from "wagmi";
+import { useWriteContract, useSendTransaction, useWaitForTransactionReceipt, useAccount, usePublicClient } from "wagmi";
 import { keccak256, toHex, parseEther } from "viem";
 import { BAREIT_CHALLENGE_ABI } from "@/app/lib/abi/BareItChallengeABI";
 import { BAREIT_COWARD_ABI } from "@/app/lib/abi/BareItCowardABI";
@@ -17,6 +17,8 @@ export function useOnchainSubmit() {
     const [isPending, setIsPending] = useState(false);
     const [txError, setTxError] = useState<Error | null>(null);
 
+    const { address } = useAccount();
+    const publicClient = usePublicClient();
     const { writeContractAsync } = useWriteContract();
     const { sendTransactionAsync } = useSendTransaction();
 
@@ -93,10 +95,24 @@ export function useOnchainSubmit() {
         }
     };
 
-    const submitMintCowardOnchain = async (): Promise<`0x${string}` | null> => {
+    const submitMintCowardOnchain = async (): Promise<`0x${string}` | "ALREADY_MINTED" | null> => {
         setIsPending(true);
         setTxError(null);
         try {
+            if (address && publicClient) {
+                const balance = await publicClient.readContract({
+                    address: BAREIT_COWARD_ADDRESS,
+                    abi: BAREIT_COWARD_ABI,
+                    functionName: "balanceOf",
+                    args: [address],
+                }) as bigint;
+                
+                if (balance > BigInt(0)) {
+                    setIsPending(false);
+                    return "ALREADY_MINTED";
+                }
+            }
+
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_COWARD_ADDRESS,

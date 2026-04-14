@@ -19,6 +19,27 @@ export interface Challenge {
 }
 
 /**
+ * Helper to retry a promise-based function up to `maxRetries` times.
+ */
+export async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, delayMs = 1000): Promise<T> {
+    let attempt = 0;
+    while (attempt < maxRetries) {
+        try {
+            return await fn();
+        } catch (error) {
+            attempt++;
+            console.warn(`Attempt ${attempt} failed. Retrying in ${delayMs}ms...`, error);
+            if (attempt >= maxRetries) throw error;
+            await new Promise(res => setTimeout(res, delayMs));
+            // Exponential backoff
+            delayMs *= 1.5;
+        }
+    }
+    throw new Error("Max retries exceeded");
+}
+
+
+/**
  * Ensure user profile exists before creating challenges
  */
 export async function ensureProfileExists(

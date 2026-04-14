@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/utils/Strings.sol";
@@ -9,9 +9,12 @@ contract BareItCoward is ERC721 {
     using Strings for uint256;
     uint256 private _nextTokenId;
 
+    error AlreadyMinted();
+
     constructor() ERC721("BareIt Coward", "COWARD") {}
 
     function mint() public {
+        if (balanceOf(msg.sender) > 0) revert AlreadyMinted();
         uint256 tokenId = _nextTokenId++;
         _safeMint(msg.sender, tokenId);
     }

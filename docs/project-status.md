@@ -2,7 +2,7 @@
 
 Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare social game yang berjalan sebagai Farcaster MiniApp di Base chain.
 
-> **Last Updated:** 2026-03-28
+> **Last Updated:** 2026-04-14
 
 ---
 
@@ -19,10 +19,11 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 │         Deployed on Vercel (bareit-miniapp.vercel.app)  │
 │                                                         │
 │  Providers: MiniAppProvider, WagmiProvider, QueryClient  │
-│  Hooks:     useGame, useProfile                         │
-│  Screens:   Lobby, Play, Profile, IncomingChallenge     │
+│  Hooks:     useGame, useProfile, useOnchainSubmit       │
+│  Screens:   Lobby, Play, Profile, IncomingChallenge,    │
+│             ChallengeHistory                            │
 │  Components: ChallengeCard, FloatingNavButton,          │
-│              AnimatedIcon, SafeArea                     │
+│              AnimatedIcon, AnimatedNumber, SafeArea      │
 └──────────────────────┬──────────────────────────────────┘
                        │ Supabase Client SDK
 ┌──────────────────────▼──────────────────────────────────┐
@@ -33,153 +34,204 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 │  RPCs:     ensure_user_profile                          │
 │  Triggers: handle_challenge_xp                          │
 │  RLS:      Enabled on all tables                        │
+│  Webhook:  /api/webhook → push notification target      │
 └──────────────────────┬──────────────────────────────────┘
-                       │ (Belum terintegrasi)
+                       │ Wagmi + Viem (via useOnchainSubmit)
 ┌──────────────────────▼──────────────────────────────────┐
 │              SMART CONTRACT (Base Chain)                  │
-│                   ⏳ Belum dibuat                         │
 │                                                         │
-│  Planned: Onchain Truth & Dare submission + proof       │
-│  Wallet:  Auto-connect via Farcaster SDK (Wagmi+Viem)   │
+│  BareItChallenge   → Base Sepolia ✅ (Mainnet ❌ TODO)  │
+│  BareItCoward NFT  → Base Sepolia ✅ (Mainnet ❌ TODO)  │
+│  Wallet: Auto-connect via farcasterMiniApp() connector  │
 └─────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## 🟢 Frontend — ~85% Complete
+## 📈 Progress Summary (Overall — 2026-04-14)
 
-**Framework:** Next.js 15.3.6 + React 19 + TypeScript  
-**Styling:** TailwindCSS 4 + Custom CSS (`globals.css` — 31KB design system)  
-**Deployment:** Vercel → `bareit-miniapp.vercel.app`  
-**Platform:** Farcaster MiniApp (via `@farcaster/miniapp-sdk`)
-
-### Komponen & Screens
-
-| File | Fungsi | Status |
-|---|---|---|
-| `page.tsx` | Root page — orchestrator game + profile | ✅ Done |
-| `layout.tsx` | HTML head, meta tags, font loading | ✅ Done |
-| `rootProvider.tsx` | Wagmi, QueryClient, MiniApp providers | ✅ Done |
-| `providers/MiniAppProvider.tsx` | Farcaster SDK context & initialization | ✅ Done |
-| `components/Lobby.tsx` | Mode selection (Self-Roast / Chaos Dealer), category & difficulty picker | ✅ Done |
-| `components/ChallengeCard.tsx` | Game card UI — truth input, dare verification, success/fail states | ✅ Done |
-| `components/FloatingNavButton.tsx` | Floating nav with Play/Profile tabs + XP badge | ✅ Done |
-| `components/AnimatedIcon.tsx` | Lottie animation wrapper | ✅ Done |
-| `components/SafeArea.tsx` | Safe area inset wrapper for mobile | ✅ Done |
-| `screens/ProfileScreen.tsx` | Hero profile, stats bar (XP/Rank/Streak), leaderboard | ✅ Done |
-| `screens/PlayScreen.tsx` | Wrapper screen untuk game | ✅ Done |
-| `screens/LoadingScreen.tsx` | Loading skeleton | ✅ Done |
-| `screens/IncomingChallengeScreen.tsx` | Render incoming SOCIAL challenge dari deep link | ✅ Done |
-| `screens/ChallengeHistoryScreen.tsx` | Riwayat challenge user dengan filter, stats, dan proof link | ✅ Done |
-
-### Hooks
-
-| Hook | Fungsi | Status |
-|---|---|---|
-| `useGame.ts` | State machine untuk seluruh game flow (SOLO + SOCIAL, Truth + Dare) | ✅ Done |
-| `useProfile.ts` | Fetch user profile + leaderboard, expose refetch | ✅ Done |
-
-### Library / Utilities
-
-| File | Fungsi | Status |
-|---|---|---|
-| `lib/queries.ts` | Semua fungsi database: fetch content, create sessions, leaderboard, RPC calls | ✅ Done |
-| `lib/types.ts` | TypeScript interfaces (UserProfile, ChallengeSession, LeaderboardEntry, dll) | ✅ Done |
-| `lib/constants.ts` | Category/Difficulty/Mode maps, XP values, deep link base URL | ✅ Done |
-| `lib/supabase.ts` | Supabase client initialization | ✅ Done |
-
-### Fitur Frontend
-
-| Fitur | Status | Keterangan |
-|---|---|---|
-| Mode SOLO (Self-Roast) | ✅ Done | Truth submit + Dare verify flow lengkap |
-| Mode SOCIAL (Chaos Dealer) | ✅ Done | Challenge a Friend + Pass the Chain flow |
-| Incoming Challenge (deep link) | ✅ Done | Target bisa terima & jawab via deep link |
-| Category picker (Degen/Builder/Social/Chaos) | ✅ Done | 4 kategori dengan animasi |
-| Difficulty picker (Chill/Spicy/Unhinged) | ✅ Done | 3 level kesulitan |
-| Content library integration | ✅ Done | Fetch random content dari DB berdasarkan filter |
-| Profile screen + avatar | ✅ Done | Hero section with blurred avatar background |
-| Leaderboard (Top 20) | ✅ Done | Fetch & display dengan rank emoji |
-| XP badge (FloatingNavButton) | ✅ Done | Real-time XP sync setelah game |
-| Rank calculation | ✅ Done | Dihitung dari posisi di leaderboard |
-| Streak display | ✅ Done | Membaca dari DB (daily streak logic ada di backend) |
-| XP success message (context-aware) | ✅ Done | Dinamis berdasarkan mode & peran user |
-| Farcaster SDK cast/share | ✅ Done | Share hasil ke Farcaster feed via `sdk.actions.composerAction` |
-| Onchain submission (Truth + Dare) | ✅ Done | Diintegrasikan di `handleTruthSubmit`, `handleDareAction`, dan `handleVerifyDare` via Wagmi hook |
-| Wallet auto-connect | ✅ Ready | Auto-connect via Farcaster SDK + `farcasterMiniApp()` Wagmi connector — tidak perlu UI manual |
+```
+Frontend   ████████████████████░  96%
+Backend    █████████████████████  92%
+Contract   ████████████████░░░░░  78%
+──────────────────────────────────
+Overall    ████████████████████░  89%
+```
 
 ---
 
-## 🟡 Backend (Supabase) — ~75% Complete
+## 🟢 Frontend — ~96% Complete
+
+**Framework:** Next.js 15.3.6 + React 19 + TypeScript  
+**Styling:** TailwindCSS 4 + Custom CSS (`globals.css` — 39KB design system)  
+**Deployment:** Vercel → `bareit-miniapp.vercel.app`  
+**Platform:** Farcaster MiniApp (via `@farcaster/miniapp-sdk`)
+
+### ✅ Komponen & Screens
+
+- [x] `page.tsx` — Root page, orchestrator game + profile + XP refetch listener
+- [x] `layout.tsx` — HTML head, meta tags, font loading
+- [x] `rootProvider.tsx` — Wagmi, QueryClient, MiniApp providers
+- [x] `providers.tsx` — Provider composition, chain priority (base mainnet first)
+- [x] `providers/MiniAppProvider.tsx` — Farcaster SDK context & initialization
+- [x] `components/Lobby.tsx` — Mode/category/difficulty picker dengan animasi (9KB)
+- [x] `components/ChallengeCard.tsx` — Game card UI — truth input, dare verification, success/fail states (11KB)
+- [x] `components/FloatingNavButton.tsx` — Floating nav dengan Play/Profile/History tabs + XP badge
+- [x] `components/AnimatedIcon.tsx` — Lottie animation wrapper
+- [x] `components/AnimatedNumber.tsx` — Animated number counter untuk XP
+- [x] `components/SafeArea.tsx` — Safe area inset wrapper untuk mobile
+- [x] `screens/ProfileScreen.tsx` — Hero profile, stats bar (XP/Rank/Streak), leaderboard (6KB)
+- [x] `screens/PlayScreen.tsx` — Wrapper screen untuk game
+- [x] `screens/LoadingScreen.tsx` — Loading skeleton
+- [x] `screens/IncomingChallengeScreen.tsx` — Render incoming SOCIAL challenge dari deep link
+- [x] `screens/ChallengeHistoryScreen.tsx` — Riwayat challenge user dengan filter, stats, dan proof link (9KB)
+
+### ✅ Hooks
+
+- [x] `useGame.ts` — State machine lengkap untuk seluruh game flow (531 baris)
+  - [x] SOLO Truth → `handleTruthSubmit()` (onchain + DB)
+  - [x] SOLO Dare → `handleDareAction()` (6 requirement types: cast, mint, transfer, none, swap, follow)
+  - [x] SOLO Dare Verify → `handleVerifyDare()` (onchain + DB)
+  - [x] SOCIAL Truth (Challenger) — buat session + challenge a friend
+  - [x] SOCIAL Truth (Target / Showdown) — complete truth challenge + cast
+  - [x] SOCIAL Dare Chain (Starter + Participant) — `createDareChainEntry` + pass the chain
+  - [x] Incoming Challenge via deep link — `loadIncomingChallenge()`
+  - [x] Onchain decoupled dari DB save (onchain bersifat opsional, bukan blocker)
+- [x] `useProfile.ts` — Fetch user profile + leaderboard, expose refetch, rank calculation
+- [x] `useOnchainSubmit.ts` — Wrapper Wagmi hooks untuk semua onchain actions (171 baris)
+  - [x] `submitTruthOnchain()` — keccak256 hash + `writeContractAsync` (BareItChallenge)
+  - [x] `submitDareOnchain()` — keccak256 hash + `writeContractAsync` (BareItChallenge)  
+  - [x] `submitMintCowardOnchain()` — check balance + mint NFT (BareItCoward ERC-721)
+  - [x] `submitTransferOnchain()` — native ETH transfer ke `0x...dead`
+  - [x] Dynamic chain target via `NEXT_PUBLIC_CHAIN_ENV` (mainnet/testnet)
+  - [x] Status machine: `idle → pending → confirming → confirmed → error`
+
+### ✅ Library / Utilities
+
+- [x] `lib/queries.ts` — Database layer lengkap (369 baris)
+  - [x] `fetchRandomChallenge()` — filter mode/difficulty/category
+  - [x] `fetchChallengeContentById()` — fetch konten by ID
+  - [x] `fetchUserProfile()` — profile fetch by FID
+  - [x] `fetchLeaderboard()` — Top 20 by total_xp
+  - [x] `createSoloSession()` — SOLO mode DB save
+  - [x] `createTruthChallenge()` — SOCIAL truth session create
+  - [x] `createDareChainEntry()` — Dare chain entry create
+  - [x] `completeTruthChallenge()` — Complete showdown dengan target answer
+  - [x] `fetchChallenge()` — Fetch single session by UUID
+  - [x] `fetchChainByRoot()` — Fetch entire dare chain
+  - [x] `fetchUserChallengeHistory()` — History per user dengan join ke `content_library`
+  - [x] `ensureProfileExists()` — Auto-register profile via RPC
+- [x] `lib/types.ts` — TypeScript interfaces (UserProfile, ChallengeSession, LeaderboardEntry, dll)
+- [x] `lib/constants.ts` — Category/Difficulty/Mode maps, XP values, deep link base URL, contract addresses
+- [x] `lib/supabase.ts` — Supabase client initialization
+- [x] `lib/abi/BareItChallengeABI.ts` — ABI ter-import untuk BareItChallenge
+- [x] `lib/abi/BareItCowardABI.ts` — ABI ter-import untuk BareItCoward NFT
+
+### ✅ API Routes
+
+- [x] `api/auth/` — Farcaster Quick Auth endpoint
+- [x] `api/webhook/` — Webhook handler untuk Farcaster notification events
+
+### ✅ Fitur Frontend
+
+- [x] Mode SOLO (Self-Roast) — Truth submit + Dare verify flow lengkap
+- [x] Mode SOCIAL (Chaos Dealer) — Challenge a Friend + Pass the Chain flow
+- [x] Incoming Challenge (deep link) — Target bisa terima & jawab via deep link
+- [x] Category picker (Degen/Builder/Social/Chaos) — 4 kategori dengan animasi
+- [x] Difficulty picker (Chill/Spicy/Unhinged) — 3 level kesulitan
+- [x] Content library integration — Fetch random content dari DB berdasarkan filter
+- [x] Profile screen + avatar — Hero section dengan blurred avatar background
+- [x] Leaderboard (Top 20) — Fetch & display dengan rank emoji
+- [x] XP badge (FloatingNavButton) — Real-time XP sync setelah game
+- [x] Rank calculation — Dihitung dari posisi di leaderboard
+- [x] Streak display — Membaca dari DB (daily streak logic ada di backend)
+- [x] XP success message (context-aware) — Dinamis berdasarkan mode & peran user
+- [x] Farcaster SDK cast/share — Share hasil ke Farcaster feed via `sdk.actions.composeCast`
+- [x] Onchain submission (Truth + Dare) — Terintegrasi di semua handler via `useOnchainSubmit`
+- [x] Wallet auto-connect — Auto-connect via `farcasterMiniApp()` Wagmi connector
+- [x] Transaction confirmation UI — Status `idle → pending → confirming → confirmed → error`
+- [x] Onchain proof optional — Jika onchain gagal, game tetap lanjut (DB save tidak terblokir)
+- [x] BaseScan proof link — Dynamic URL sesuai chain env (mainnet/testnet)
+- [x] Challenge history screen — Filter, stats, proof link per entry
+- [x] Animasi & micro-interactions — Framer Motion, Confetti Burst, Animated XP Counter, Shimmer Loading
+
+### ⚠️ Frontend — Yang Masih Kurang
+
+- [ ] Error handling & retry logic yang lebih robust (alert() masih digunakan)
+- [ ] Onchain proof link tidak aktif sampai contract di-deploy ke Base Mainnet
+
+---
+
+## 🟡 Backend (Supabase) — ~92% Complete
 
 **Platform:** Supabase (Hosted)  
 **Project ID:** `gzrggvbsyqizlynjkskc`  
 **Auth:** Tidak menggunakan Supabase Auth (menggunakan Farcaster FID sebagai identifier)
 
-### Database Schema
+### ✅ Database Schema
 
-#### Table: `profiles` (1 row)
+#### Table: `profiles`
 
-| Column | Type | Default | Keterangan |
-|---|---|---|---|
-| `fid` | bigint | — | **PK**, Farcaster ID |
-| `username` | text | — | Username Farcaster |
-| `display_name` | text | — | Display name |
-| `pfp_url` | text | — | Profile picture URL |
-| `wallet_address` | text | — | Wallet address (belum digunakan) |
-| `total_xp` | integer | 0 | Akumulasi XP dari trigger |
-| `streak_count` | integer | 0 | Daily streak, di-update oleh RPC |
-| `last_active` | timestamptz | now() | Timestamp terakhir bermain |
-| `created_at` | timestamptz | now() | — |
+- [x] `fid` (bigint, PK) — Farcaster ID
+- [x] `username` (text) — Username Farcaster
+- [x] `display_name` (text) — Display name
+- [x] `pfp_url` (text) — Profile picture URL
+- [x] `wallet_address` (text) — Wallet address (belum digunakan aktif)
+- [x] `total_xp` (integer, default 0) — Akumulasi XP dari trigger
+- [x] `streak_count` (integer, default 0) — Daily streak, di-update oleh RPC
+- [x] `last_active` (timestamptz) — Timestamp terakhir bermain
+- [x] `created_at` (timestamptz)
 
-#### Table: `challenges` (4 rows)
+#### Table: `challenges`
 
-| Column | Type | Default | Keterangan |
-|---|---|---|---|
-| `id` | uuid | random | **PK** |
-| `mode` | text | — | SOLO / SOCIAL |
-| `session_type` | text | — | truth_showdown / dare_chain / solo_play |
-| `content_id` | integer | — | FK → content_library.id |
-| `category` | text | — | DEGEN / BUILDER / SOCIAL / CHAOS |
-| `difficulty` | text | — | EASY / MEDIUM / HARD |
-| `challenger_fid` | bigint | — | FK → profiles.fid |
-| `challenger_username` | text | — | — |
-| `challenger_answer` | text | — | Jawaban/proof challenger |
-| `target_fid` | bigint | — | FK → profiles.fid (nullable) |
-| `target_username` | text | — | — |
-| `target_answer` | text | — | Jawaban target |
-| `chain_root_id` | uuid | — | FK → challenges.id (self-ref) |
-| `parent_id` | uuid | — | FK → challenges.id (self-ref) |
-| `chain_depth` | integer | 1 | Depth dalam dare chain |
-| `status` | text | PENDING | PENDING / COMPLETED / FAILED / DECLINED / EXPIRED |
-| `proof_tx_hash` | text | — | Onchain proof hash (belum digunakan) |
-| `xp_challenger` | integer | 50 | XP untuk challenger |
-| `xp_target` | integer | 100 | XP untuk target |
-| `created_at` | timestamptz | now() | — |
-| `completed_at` | timestamptz | — | — |
-| `expired_at` | timestamptz | now() + 12hr | Session expiry |
+- [x] `id` (uuid, PK)
+- [x] `mode` (text) — SOLO / SOCIAL
+- [x] `session_type` (text) — truth_showdown / dare_chain / solo_play
+- [x] `content_id` (integer, FK → content_library.id)
+- [x] `category` (text) — DEGEN / BUILDER / SOCIAL / CHAOS
+- [x] `difficulty` (text) — EASY / MEDIUM / HARD
+- [x] `challenger_fid` (bigint, FK → profiles.fid)
+- [x] `challenger_username`, `challenger_answer` (text)
+- [x] `target_fid`, `target_username`, `target_answer` (nullable)
+- [x] `chain_root_id`, `parent_id` (uuid, self-ref)
+- [x] `chain_depth` (integer, default 1)
+- [x] `status` (text) — PENDING / COMPLETED / FAILED / DECLINED / EXPIRED
+- [x] `proof_tx_hash` (text) — Onchain proof hash (diisi saat tx confirmed)
+- [x] `xp_challenger` (integer, default 50)
+- [x] `xp_target` (integer, default 100)
+- [x] `created_at`, `completed_at`, `expired_at` (timestamptz)
 
-#### Table: `content_library` (72 rows)
+#### Table: `content_library`
 
-| Column | Type | Keterangan |
-|---|---|---|
-| `id` | integer | **PK**, auto-increment |
-| `type` | text | truth / dare |
-| `mode` | text | SOLO / SOCIAL / BOTH |
-| `category` | text | DEGEN / BUILDER / SOCIAL / CHAOS |
-| `difficulty` | text | EASY / MEDIUM / HARD |
-| `content` | text | Teks challenge |
-| `requirement` | text | Requirement untuk dare |
-| `created_at` | timestamptz | — |
+- [x] `id` (integer, PK, auto-increment)
+- [x] `type` (text) — truth / dare
+- [x] `mode` (text) — SOLO / SOCIAL / BOTH
+- [x] `category` (text) — DEGEN / BUILDER / SOCIAL / CHAOS
+- [x] `difficulty` (text) — EASY / MEDIUM / HARD
+- [x] `content` (text) — Teks challenge
+- [x] `requirement` (text) — Requirement untuk dare (cast/mint/transfer/swap/follow/none)
+- [x] 72 konten ter-seed (4 kategori × 3 difficulty, merata)
 
-### Server-Side Functions
+### ✅ Server-Side Functions
 
-| Nama | Tipe | Fungsi | Status |
-|---|---|---|---|
-| `handle_challenge_xp` | Trigger (on challenges) | Auto-update `profiles.total_xp` saat challenge status → COMPLETED | ✅ Active |
-| `ensure_user_profile` | RPC (SECURITY DEFINER) | Auto-register/upsert profile + daily streak calculation | ✅ Active |
+- [x] `handle_challenge_xp` — Trigger ON INSERT/UPDATE challenges, auto-UPSERT `profiles.total_xp` saat status → COMPLETED
+- [x] `ensure_user_profile` — RPC (SECURITY DEFINER), auto-register/upsert profile + daily streak calculation + `last_active` update
+- [x] `trigger_challenge_notification` — Trigger yang memanggil edge function `notify-challenger` untuk push notification ke target
 
-### RLS Policies
+### ✅ Extensions & Infra
+
+- [x] `pg_cron` — Aktif, otomatis set PENDING → EXPIRED setiap 5 menit sesuai `expired_at`
+- [x] `pg_net` — Aktif (diaktifkan 2026-04-10, sebelumnya menyebabkan silent insert failure)
+
+### ✅ Edge Functions
+
+- [x] `notify-challenger` — Push notification ke target Farcaster user saat ada incoming challenge
+
+### ✅ Webhook
+
+- [x] `/api/webhook` — Menerima Farcaster notification token + menyimpan ke DB untuk edge function
+
+### ✅ RLS Policies
 
 | Tabel | SELECT | INSERT | UPDATE |
 |---|---|---|---|
@@ -187,126 +239,72 @@ Status tahap pengembangan project **BareIt**, sebuah onchain Truth or Dare socia
 | `content_library` | ✅ `true` | ❌ None | ❌ None |
 | `profiles` | ✅ `true` | ❌ None (via RPC) | `auth.uid() = fid` |
 
-### Edge Functions
+### ✅ Fitur Backend
 
-| Status | Keterangan |
-|---|---|
-| ❌ Tidak ada | Belum ada edge function yang di-deploy |
+- [x] User profile storage — Auto-register via RPC
+- [x] Challenge history recording — SOLO + SOCIAL tersimpan
+- [x] XP auto-calculation — Trigger pada status COMPLETED
+- [x] Daily streak tracking — Logic di RPC `ensure_user_profile`
+- [x] Leaderboard query — ORDER BY total_xp DESC, LIMIT 20
+- [x] Content library seeding — 72 konten merata di 4 kategori × 3 difficulty
+- [x] Challenge expiry system — `pg_cron` otomatis PENDING → EXPIRED sesuai `expired_at`
+- [x] Notification system — Farcaster Webhook + Supabase Edge Function `notify-challenger`
+- [x] Challenge history endpoint per user — `fetchUserChallengeHistory` via Supabase SDK
 
-### Fitur Backend
+### ⚠️ Backend — Yang Masih Kurang
 
-| Fitur | Status | Keterangan |
-|---|---|---|
-| User profile storage | ✅ Done | Auto-register via RPC |
-| Challenge history recording | ✅ Done | SOLO + SOCIAL tersimpan |
-| XP auto-calculation | ✅ Done | Trigger pada status COMPLETED |
-| Daily streak tracking | ✅ Done | Logic di RPC `ensure_user_profile` |
-| Leaderboard query | ✅ Done | ORDER BY total_xp DESC, LIMIT 20 |
-| Content library seeding | ✅ Done | 72 konten — merata di 4 kategori × 3 difficulty |
-| Challenge expiry system | ✅ Done | `pg_cron` otomatis mengubah status PENDING jadi EXPIRED sesuai `expired_at` |
-| Notification system | ✅ Done | Webhook `/api/webhook` menangkap token + DB Trigger untuk edge function `notify-challenger` push notification ke target |
-| Challenge history endpoint for user | ✅ Done | Fungsi backend `fetchUserChallengeHistory` via SDK sudah dibuat di `queries.ts` |
+- [ ] `wallet_address` di `profiles` belum pernah diisi/digunakan aktif
+- [ ] Tidak ada rate limiting / abuse protection di sisi DB
+- [ ] Tidak ada analytics / metrics dashboard
+- [ ] Content library bisa lebih banyak (72 konten, target: 200+)
 
 ---
 
-## 🟡 Smart Contract — ~50% (Deployed to Base Sepolia Testnet)
+## 🟡 Smart Contract — ~78% Complete
 
-**Target Chain:** Base L2 (sudah dikonfigurasi di Wagmi + Hardhat)  
-**Wallet:** Auto-connect via Farcaster SDK — user yang membuka MiniApp di Warpcast/Supercast/Base App otomatis terhubung ke wallet mereka tanpa perlu connect manual  
-**Client Library (Frontend):** `viem` v2.31.6 + `wagmi` v2.16.3 (sudah terpasang)  
-**Connector:** `@farcaster/miniapp-wagmi-connector` → `farcasterMiniApp()`  
+**Target Chain:** Base L2 (Mainnet — belum di-deploy)  
+**Wallet:** Auto-connect via `farcasterMiniApp()` connector  
+**Client Library:** `viem` v2.31.6 + `wagmi` v2.16.3  
 **Dev Framework:** Hardhat 2.22 + Solidity 0.8.24 + TypeChain
 
-### Smart Contract Development
+### ✅ Contracts
 
-| Komponen | Status | Keterangan |
-|---|---|---|
-| Solidity contract | ✅ Done | `BareItChallenge.sol` — `submitTruth()` + `submitDare()` dengan custom errors dan event |
-| Hardhat config | ✅ Done | Network Base Sepolia + Base Mainnet, Etherscan/BaseScan verification, optimizer + viaIR enabled |
-| Unit tests | ✅ Done | 6 test cases — happy path + revert on `InvalidFid` / `EmptyHash` untuk kedua fungsi |
-| Ignition deployment module | ✅ Done | `ignition/modules/BareItChallenge.ts` siap deploy |
-| TypeChain types | ✅ Generated | Types auto-generated di `typechain-types/` |
-| Artifacts (ABI) | ✅ Compiled | ABI tersedia di `artifacts/contracts/BareItChallenge.sol/` |
-| Deploy ke Base Sepolia | ✅ Deployed | Contract: [`0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA`](https://sepolia.basescan.org/address/0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA) · Block `39641121` |
-| Deploy ke Base Mainnet | ❌ Belum | Script siap: `npm run deploy:base` |
-| Contract verification (BaseScan) | ⚠️ Pending | Etherscan config sudah di-setup, perlu run verify command |
+- [x] `BareItChallenge.sol` — Event-only proof contract (submitTruth + submitDare)
+  - [x] Custom errors: `InvalidFid`, `EmptyHash` (gas-efficient)
+  - [x] Event: `ChallengeSubmitted(fid, challengeType, contentHash, timestamp)`
+  - [x] Gas optimizer enabled (200 runs + viaIR + evmVersion cancun)
+  - [x] Deployed → Base Sepolia: [`0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA`](https://sepolia.basescan.org/address/0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA)
+- [x] `BareItCoward.sol` — ERC-721 NFT "Certified Coward" (fully onchain SVG metadata)
+  - [x] Custom error: `AlreadyMinted` (satu wallet hanya bisa mint 1)
+  - [x] `tokenURI` — 100% onchain SVG + Base64 JSON, tidak butuh IPFS
+  - [x] Deployed → Base Sepolia: [`0x867571e4D047FA126EA5ac5e384f57F6D81D1fF6`](https://sepolia.basescan.org/address/0x867571e4D047FA126EA5ac5e384f57F6D81D1fF6)
 
-### Frontend Integration
+### ✅ Development & Tooling
 
-| Komponen | Status | Keterangan |
-|---|---|---|
-| Wagmi config (Base chain) | ✅ Ready | `rootProvider.tsx` — transport HTTP ke Base |
-| Farcaster Wagmi connector | ✅ Ready | `farcasterMiniApp()` — auto-connect, no manual UI needed |
-| Viem client | ✅ Ready | Library terinstall di `package.json` |
-| Contract ABI import ke frontend | ❌ Belum | ABI perlu di-copy/import dari `smart-contracts/artifacts/` |
-| `useWriteContract` hooks | ❌ Belum | Wagmi hooks untuk call `submitTruth()` dan `submitDare()` |
-| Onchain Truth submission | ❌ Belum | `handleTruthSubmit()` masih langsung simpan ke DB tanpa onchain |
-| Onchain Dare verification | ❌ Belum | `handleVerifyDare()` masih simulasi `setTimeout` |
-| Transaction proof storage | ⚠️ Schema ready | Kolom `proof_tx_hash` sudah ada di `challenges`, tapi belum diisi |
-| Tx confirmation UI | ❌ Belum | Perlu UI untuk pending → confirmed → cast to feed |
+- [x] Hardhat config — Network Base Sepolia + Base Mainnet, Etherscan/BaseScan verification
+- [x] Unit tests — 6 test cases (happy path + revert `InvalidFid` / `EmptyHash` untuk kedua fungsi)
+- [x] Hardhat Ignition deployment module — `ignition/modules/BareItChallenge.ts`
+- [x] Deploy script — `scripts/deploy.ts` (via `ethers.getContractFactory`)
+- [x] TypeChain types — Auto-generated di `typechain-types/`
+- [x] ABI compiled — Tersedia di `artifacts/contracts/`
+- [x] ABI exported ke frontend — `app/lib/abi/BareItChallengeABI.ts` + `BareItCowardABI.ts`
 
-### Contract Detail — `BareItChallenge.sol`
+### ✅ Frontend Integration
 
-Contract yang event-only dan gas-optimized untuk Base L2:
+- [x] Wagmi config (Base chain) — `providers.tsx`, chain priority: mainnet first
+- [x] Farcaster Wagmi connector — `farcasterMiniApp()` auto-connect
+- [x] `useOnchainSubmit` hook — 4 fungsi onchain ter-integrasi penuh di `useGame.ts`
+- [x] Contract addresses di `constants.ts` — `BAREIT_CONTRACT_ADDRESS`, `BAREIT_COWARD_ADDRESS`
+- [x] Dynamic chain targeting — `NEXT_PUBLIC_CHAIN_ENV` (mainnet/testnet)
+- [x] `proof_tx_hash` disimpan ke `challenges` setelah tx confirmed
 
-```solidity
-// SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+### ❌ Yang Masih Kurang (Blocker)
 
-contract BareItChallenge {
-    error InvalidFid();
-    error EmptyHash();
-
-    event ChallengeSubmitted(
-        uint256 indexed fid,
-        uint8 challengeType,    // 0 = Truth, 1 = Dare
-        bytes32 contentHash,
-        uint256 timestamp
-    );
-
-    function submitTruth(uint256 fid, bytes32 answerHash) external { ... }
-    function submitDare(uint256 fid, bytes32 proofHash) external { ... }
-}
-```
-
-**Fitur:**
-- **Custom errors** (`InvalidFid`, `EmptyHash`) — gas-efficient dibanding `require()` strings
-- **Event-only** — tidak menyimpan state, hanya emit events → biaya gas minimal
-- **Optimizer enabled** (200 runs + viaIR) — further gas optimization
-
-### Alur Onchain Submission (Planned)
-
-```
-User jawab Truth / verify Dare
-        ↓
-Frontend call contract.submitTruth() / submitDare() via Wagmi
-        ↓ (gas fee auto-popup dari Farcaster wallet — no manual connect needed)
-        ↓
-Transaction dikirim ke Base L2
-        ↓
-Tx confirmed → dapat tx_hash
-        ↓
-┌───────┴────────┐
-↓                ↓
-Simpan tx_hash   Cast ke Farcaster feed
-ke challenges    (dengan link BaseScan)
-.proof_tx_hash   sebagai proof onchain
-```
-
-### Data yang Disimpan Onchain
-
-| Tipe | Data ke Contract | Keterangan |
-|---|---|---|
-| **Truth** | `fid`, `answerHash` (keccak256 dari teks jawaban) | Jawaban di-hash agar privasi terjaga, proof tetap verifiable |
-| **Dare** | `fid`, `proofHash` (keccak256 dari bukti) | Hash dari bukti dare completion |
-
-### Kenapa Both Onchain?
-
-1. **Gas fee model** — Setiap submit = gas fee di Base L2 (sangat murah ~$0.001-0.01)
-2. **Immutable proof** — Jawaban truth & dare tercatat permanen onchain, tidak bisa dihapus
-3. **Onchain reputation** — Bisa query contract untuk lihat history challenge user
-4. **Composability** — Project lain bisa build di atas data onchain BareIt
-5. **Wallet auto-connect** — User di Farcaster MiniApp (Warpcast/Base App) sudah otomatis terkoneksi wallet via `farcasterMiniApp()` connector — seamless, tidak perlu manual connect
+- [ ] **Deploy `BareItChallenge` ke Base Mainnet** ← **PRIORITAS UTAMA**
+- [ ] **Deploy `BareItCoward` ke Base Mainnet** ← **PRIORITAS UTAMA**
+- [ ] Update `BAREIT_CONTRACT_ADDRESS` & `BAREIT_COWARD_ADDRESS` ke address mainnet
+- [ ] Contract verification di BaseScan (Mainnet)
+- [ ] Set `NEXT_PUBLIC_CHAIN_ENV=mainnet` di Vercel (setelah mainnet deploy)
 
 ---
 
@@ -317,76 +315,72 @@ ke challenges    (dengan link BaseScan)
 | Frontend hosting | Vercel | ✅ Live (`bareit-miniapp.vercel.app`) |
 | Database | Supabase (Hosted) | ✅ Live |
 | Domain | Vercel default | ✅ Active |
-| Farcaster MiniApp registration | Farcaster | ✅ Registered (accountAssociation configured) |
-| Smart contract (Testnet) | Base Sepolia | ✅ Live ([`0xeAF9...045AA`](https://sepolia.basescan.org/address/0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA)) |
-| Smart contract (Mainnet) | Base | ❌ Belum di-deploy |
+| Farcaster MiniApp registration | Farcaster | ✅ Registered |
+| Smart contract `BareItChallenge` (Testnet) | Base Sepolia | ✅ Live (`0xeAF9...045AA`) |
+| Smart contract `BareItCoward` NFT (Testnet) | Base Sepolia | ✅ Live (`0x8675...1fF6`) |
+| Smart contract `BareItChallenge` (Mainnet) | Base Mainnet | ❌ Belum di-deploy |
+| Smart contract `BareItCoward` NFT (Mainnet) | Base Mainnet | ❌ Belum di-deploy |
 
 ---
 
-### 📈 Progress Summary
+## 🗺️ Next Steps (Prioritas)
 
-```
-Frontend  ██████████████████░░  95%
-Backend   ██████████████████░░  90%
-Contract  ██████████████████░░  95%
-─────────────────────────────────
-Overall   ██████████████████░░  95%
-```
+### 🔴 Prioritas 1 — Mainnet Smart Contract Deploy (BLOCKER)
 
-### Next Steps (Prioritas)
+- [ ] Deploy `BareItChallenge` ke Base Mainnet → `npm run deploy:base`
+- [ ] Deploy `BareItCoward` ke Base Mainnet → update deploy script
+- [ ] Update `BAREIT_CONTRACT_ADDRESS` di `app/lib/constants.ts` ke address mainnet baru
+- [ ] Update `BAREIT_COWARD_ADDRESS` di `app/lib/constants.ts` ke address mainnet baru
+- [ ] Verify contract di BaseScan Mainnet → `npx hardhat verify --network base`
+- [ ] Set `NEXT_PUBLIC_CHAIN_ENV=mainnet` di Vercel env vars
+- [ ] Redeploy Vercel setelah env update
 
-1. **🟡 Smart Contract Integration & Mainnet Deploy**
-   - ~~Design & implement Solidity contract~~ ✅ Done
-   - ~~Unit tests~~ ✅ Done (6 test cases passing)
-   - ~~Hardhat + Ignition deployment config~~ ✅ Done
-   - ~~Deploy ke Base Sepolia Testnet~~ ✅ Done (`0xeAF9F1Ee321b6ea4dcdF4Ccd63A4F713702045AA`)
-   - ~~Verify contract di BaseScan Sepolia~~ ✅ Pending (Bisa dipindah ke Mainnet langsung)
-   - ~~End-to-end testing on testnet~~ ✅ Done (Lewat Warpcast client, Bug #11 dan #12 teratasi)
-   - ~~Copy ABI ke frontend (`app/lib/abi/`) dan buat Wagmi `useWriteContract` hooks~~ ✅ Done
-   - ~~Update `handleTruthSubmit()` → call `contract.submitTruth()` sebelum simpan ke DB~~ ✅ Done
-   - ~~Update `handleVerifyDare()` → ganti simulasi `setTimeout` dengan `contract.submitDare()`~~ ✅ Done
-   - ~~Update `handleDareAction()` → call `submitDareOnchain()` untuk tipe `cast` dan `none`~~ ✅ Done
-   - ~~Simpan `tx_hash` ke `challenges.proof_tx_hash` setelah tx confirmed~~ ✅ Done
-   - ~~Tambah tx confirmation UI (pending → confirmed → cast to feed)~~ ✅ Done
-   - **Deploy ke Base Mainnet** ⬅️ AKTIF SEKARANG
+### 🟡 Prioritas 2 — Frontend Polish
 
-2. **🟡 Backend Enhancements**
-   - ~~Implementasi challenge expiry cron/worker~~ ✅ Done (via `pg_cron` setiap 5 menit)
-   - ~~Tambah notification system (Farcaster notifications / push)~~ ✅ Done (via Farcaster Webhook & Supabase Edge Function)
-   - ~~Tambah endpoint riwayat challenge per user~~ ✅ Done (Backend implemented via `fetchUserChallengeHistory`)
-   - ~~Tambah lebih banyak konten ke `content_library`~~ ✅ Done (15 → 72 konten)
+- [x] Ganti `alert()` dengan toast/modal yang lebih elegan
+- [x] Error handling & retry logic yang lebih robust
+- [x] Tambah error boundary untuk crash recovery
 
-3. **🟢 Frontend Polish**
-   - ~~Challenge history screen~~ ✅ Done (ChallengeHistoryScreen + FloatingNavButton history tab)
-   - ~~Animasi dan micro-interactions tambahan~~ ✅ Done (Framer Motion, Confetti Burst, Animated XP Counter, Shimmer Loading)
-   - Error handling dan retry logic yang lebih robust
+### 🟡 Prioritas 3 — Backend & Content
+
+- [ ] Tambah lebih banyak konten ke `content_library` (target: 150–200 konten)
+- [ ] Aktifkan `wallet_address` di `profiles` (simpan dari Wagmi `useAccount`)
+- [ ] Tambah analytics / metrics sederhana (total games played, total onchain proofs)
 
 ---
 
-## 📂 Struktur File Project
+## 📂 Struktur File Project (Terkini)
 
 ```
 bareit-miniapp/
 ├── app/
-│   ├── api/auth/              # Auth API route
+│   ├── api/
+│   │   ├── auth/              # Farcaster Quick Auth route
+│   │   └── webhook/           # Farcaster notification webhook
 │   ├── components/
 │   │   ├── screens/
 │   │   │   ├── ProfileScreen.tsx
 │   │   │   ├── PlayScreen.tsx
 │   │   │   ├── LoadingScreen.tsx
-│   │   │   └── IncomingChallengeScreen.tsx
+│   │   │   ├── IncomingChallengeScreen.tsx
+│   │   │   └── ChallengeHistoryScreen.tsx  ← NEW
 │   │   ├── ChallengeCard.tsx
 │   │   ├── FloatingNavButton.tsx
 │   │   ├── AnimatedIcon.tsx
+│   │   ├── AnimatedNumber.tsx              ← NEW
 │   │   ├── Lobby.tsx
 │   │   └── SafeArea.tsx
 │   ├── hooks/
-│   │   ├── useGame.ts         # Game state machine
+│   │   ├── useGame.ts         # Game state machine (531 baris)
+│   │   ├── useOnchainSubmit.ts  # Wagmi onchain hooks (171 baris) ← NEW
 │   │   └── useProfile.ts      # Profile & leaderboard
 │   ├── lib/
-│   │   ├── queries.ts         # Database layer
+│   │   ├── abi/               # ← NEW DIRECTORY
+│   │   │   ├── BareItChallengeABI.ts
+│   │   │   └── BareItCowardABI.ts
+│   │   ├── queries.ts         # Database layer (369 baris)
 │   │   ├── types.ts           # TypeScript interfaces
-│   │   ├── constants.ts       # App constants
+│   │   ├── constants.ts       # App constants + contract addresses
 │   │   └── supabase.ts        # Supabase client
 │   ├── providers/
 │   │   └── MiniAppProvider.tsx # Farcaster SDK
@@ -394,25 +388,52 @@ bareit-miniapp/
 │   ├── providers.tsx          # Provider composition
 │   ├── layout.tsx             # Root layout
 │   ├── page.tsx               # Main page
-│   └── globals.css            # Design system (31KB)
-├── smart-contracts/           # ← NEW
+│   └── globals.css            # Design system (39KB)
+├── smart-contracts/
 │   ├── contracts/
-│   │   └── BareItChallenge.sol   # Solidity contract (Truth + Dare onchain)
+│   │   ├── BareItChallenge.sol   # Truth + Dare onchain proof
+│   │   └── BareItCoward.sol      # ERC-721 NFT Coward ← NEW
+│   ├── scripts/
+│   │   └── deploy.ts             # Deploy script
 │   ├── test/
-│   │   └── BareItChallenge.test.ts  # 6 unit tests (Chai + Hardhat)
+│   │   └── BareItChallenge.test.ts  # 6 unit tests
 │   ├── ignition/modules/
-│   │   └── BareItChallenge.ts    # Hardhat Ignition deployment module
+│   │   └── BareItChallenge.ts    # Hardhat Ignition module
 │   ├── artifacts/             # Compiled ABI & bytecode
 │   ├── typechain-types/       # Auto-generated TypeScript types
 │   ├── hardhat.config.ts      # Base Sepolia + Mainnet networks
-│   ├── package.json           # bareit-contracts
+│   ├── package.json
 │   └── tsconfig.json
 ├── docs/
-│   ├── game-workflow.md       # Game flow documentation
-│   ├── verification-report.md # Bug tracking & fixes
+│   ├── game-workflow.md
+│   ├── verification-report.md  # Bug tracker (16 laporan)
+│   ├── social-e2e-test-checklist.md
 │   └── project-status.md      # THIS FILE
-├── public/                    # Static assets (icons, hero, screenshots)
+├── public/                    # Static assets
 ├── farcaster.config.ts        # MiniApp manifest
 ├── package.json
 └── next.config.ts
 ```
+
+---
+
+## 🐛 Bug History Summary
+
+| # | Bug | Status | Fix Date |
+|---|-----|--------|----------|
+| 1 | XP tidak tersimpan ke profiles (SOLO & SOCIAL) | ✅ Fixed | Mar 2026 |
+| 2 | Tidak ada history record untuk SOLO mode | ✅ Fixed | Mar 2026 |
+| 3 | INSERT ke `challenges` gagal (Foreign Key Violation) | ✅ Fixed | Mar 2026 |
+| 4 | XP tidak muncul di UI setelah challenge selesai | ✅ Fixed | Mar 2026 |
+| 5 | Pesan "+100 XP" misleading saat submit SOCIAL challenge | ✅ Fixed | Mar 2026 |
+| 6 | Streak selalu 0 | ✅ Fixed | Mar 2026 |
+| 7 | Rank selalu "—" | ✅ Fixed | Mar 2026 |
+| 8 | Dare Verify belum onchain | ✅ Fixed | Apr 2026 |
+| 9 | XP_CHALLENGER & XP_TARGET di DB | ✅ Confirmed | Mar 2026 |
+| 10 | Konten label 'BOTH' muncul di kedua mode | ✅ Confirmed | Mar 2026 |
+| 11 | Tx hash not found di BaseScan (chain mismatch) | ✅ Fixed | Apr 2026 |
+| 12 | Dare `cast` & `none` tidak ada onchain proof | ✅ Fixed | Apr 2026 |
+| 13 | Dare XP tidak masuk setelah submit + cast | ✅ Fixed | Apr 2026 |
+| 14 | Impact analysis Bug #13 untuk semua mode | ✅ Analyzed | Apr 2026 |
+| 15 | Farcaster wallet tidak support Base Sepolia | ✅ Fixed | Apr 2026 |
+| 16 | `pg_net` extension hilang → silent insert failure | ✅ Fixed | Apr 2026 |

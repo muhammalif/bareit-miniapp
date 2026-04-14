@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import sdk from "@farcaster/miniapp-sdk";
+import toast from "react-hot-toast";
 import { useMiniApp } from "@/app/providers/MiniAppProvider";
 import { useOnchainSubmit } from "@/app/hooks/useOnchainSubmit";
 import {
+    withRetry,
     ensureProfileExists,
     fetchRandomChallenge,
     fetchChallengeContentById,
@@ -85,14 +87,14 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleStartGame = async () => {
         if (!authData?.success) {
-            alert("Wait a moment, verifying your Farcaster account!");
+            toast("Wait a moment, verifying your Farcaster account!", { icon: "⏳" });
             return;
         }
 
         setIsLoadingGame(true);
         onchain.resetTx();
         try {
-            const challenge = await fetchRandomChallenge(mode, difficulty, category);
+            const challenge = await withRetry(() => fetchRandomChallenge(mode, difficulty, category), 3, 1000);
             if (challenge) {
                 setCurrentChallenge(challenge);
                 setIsSuccess(false);
@@ -104,11 +106,11 @@ export function useGame(incomingChallengeId?: string | null) {
                 setPendingTruthChallenge(null);
                 setPendingDareChain(null);
             } else {
-                alert("This combination is empty in the database. Try changing the difficulty or category, bro!");
+                toast.error("This combination is empty in the database. Try changing the difficulty or category, bro!");
             }
         } catch (error) {
             console.error("Error:", error);
-            alert("Failed to connect database. Please try again later.");
+            toast.error("Failed to connect database. Please try again later.");
         } finally {
             setIsLoadingGame(false);
         }
@@ -116,7 +118,7 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleTruthSubmit = async () => {
         if (!truthAnswer.trim()) {
-            alert("Bro, don't leave it blank! Scared? 🐔");
+            toast.error("Bro, don't leave it blank! Scared? 🐔");
             return;
         }
         if (!currentChallenge) return;
@@ -145,7 +147,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     proofTxHash: txHash ?? undefined,
                 });
                 if (!completed) {
-                    alert("Failed to submit challenge response.");
+                    toast.error("Failed to submit challenge response.");
                     return;
                 }
                 setIsSuccess(true);
@@ -170,7 +172,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     proofTxHash: txHash ?? undefined,
                 });
                 if (!session) {
-                    alert("Failed to create social truth session.");
+                    toast.error("Failed to create social truth session.");
                     return;
                 }
                 setPendingTruthChallenge(session);
@@ -284,7 +286,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     });
                 } catch (err) {
                     console.error("Dare cast failed:", err);
-                    alert("Something went wrong. Please try again.");
+                    toast.error("Something went wrong. Please try again.");
                 } finally {
                     setIsVerifying(false);
                 }
@@ -295,6 +297,12 @@ export function useGame(incomingChallengeId?: string | null) {
                 setIsVerifying(true);
                 try {
                     const txHashMint = await onchain.submitMintCowardOnchain();
+                    if (txHashMint === "ALREADY_MINTED") {
+                        // User already owns it! Auto-complete the dare for free.
+                        await finalizeDareSession();
+                        setIsSuccess(true);
+                        break;
+                    }
                     if (!txHashMint) {
                         console.warn("Mint tx failed — proceeding without proof.");
                     }
@@ -307,7 +315,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     });
                 } catch (err) {
                     console.error("Dare mint failed:", err);
-                    alert("Something went wrong with the mint. Please try again.");
+                    toast.error("Something went wrong with the mint. Please try again.");
                 } finally {
                     setIsVerifying(false);
                 }
@@ -330,7 +338,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     });
                 } catch (err) {
                     console.error("Dare transfer failed:", err);
-                    alert("Something went wrong with the transfer. Please try again.");
+                    toast.error("Something went wrong with the transfer. Please try again.");
                 } finally {
                     setIsVerifying(false);
                 }
@@ -352,7 +360,7 @@ export function useGame(incomingChallengeId?: string | null) {
                     setIsSuccess(true);
                 } catch (err) {
                     console.error("Dare none failed:", err);
-                    alert("Failed to save challenge result. Please try again.");
+                    toast.error("Failed to save challenge result. Please try again.");
                 } finally {
                     setIsVerifying(false);
                 }
@@ -360,7 +368,7 @@ export function useGame(incomingChallengeId?: string | null) {
             }
 
             default:
-                alert("Get your wallet ready! Onchain action coming soon.");
+                toast("Get your wallet ready! Onchain action coming soon.", { icon: "👛" });
                 break;
         }
     };
@@ -421,11 +429,11 @@ export function useGame(incomingChallengeId?: string | null) {
         const session = await fetchChallenge(challengeId);
         if (!session) return;
         if (session.status === "EXPIRED") {
-            alert("This challenge has expired.");
+            toast.error("This challenge has expired.");
             return;
         }
         if (session.session_type === "truth_showdown" && session.status === "COMPLETED") {
-            alert("This truth challenge is already completed.");
+            toast.error("This truth challenge is already completed.");
             return;
         }
 
@@ -439,14 +447,14 @@ export function useGame(incomingChallengeId?: string | null) {
         setTruthAnswer("");
 
         if (!session.content_id) {
-            alert("Invalid challenge content.");
+            toast.error("Invalid challenge content.");
             return;
         }
 
         if (session.session_type === "truth_showdown") {
             const truth = await fetchChallengeContentById(session.content_id);
             if (!truth) {
-                alert("Challenge content not found.");
+                toast.error("Challenge content not found.");
                 return;
             }
             setCurrentChallenge(truth);
@@ -460,7 +468,7 @@ export function useGame(incomingChallengeId?: string | null) {
             "DARE"
         );
         if (!newDare) {
-            alert("No follow-up dare found for this chain.");
+            toast.error("No follow-up dare found for this chain.");
             return;
         }
         setCurrentChallenge(newDare);
