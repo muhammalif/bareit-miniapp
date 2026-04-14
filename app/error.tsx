@@ -26,7 +26,7 @@ export default function ErrorBoundary({
       </h2>
       
       <p className="mb-8 max-w-[300px] text-sm text-zinc-400">
-        Our code just tripped and fell. Don't worry, even the best degens make mistakes.
+        Our code just tripped and fell. Don&apos;t worry, even the best degens make mistakes.
       </p>
 
       <button

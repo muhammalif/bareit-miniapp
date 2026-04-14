@@ -19,6 +19,7 @@ export function AnimatedNumber({ value }: Props) {
       },
     });
     return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   return <span>{displayValue}</span>;

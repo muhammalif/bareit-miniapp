@@ -24,6 +24,7 @@ function HomeContent() {
     if (game.isSuccess) {
       profile.refetch();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [game.isSuccess, profile.refetch]);
 
   if (game.isAuthLoading) return <LoadingScreen />;
