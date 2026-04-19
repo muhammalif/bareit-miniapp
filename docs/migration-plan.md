@@ -1,8 +1,8 @@
 # BareIt: Migration Plan — Farcaster Mini App → Base Standard Web App
 
 > **Refs:** [Base Docs](https://docs.base.org/apps/quickstart/migrate-to-standard-web-app) · [base.dev](https://www.base.dev) · [Base SKILL (referensi)](https://github.com/base/skills/blob/master/skills/convert-farcaster-miniapp-to-app/SKILL.md)  
-> **Status:** 🔍 Audit Complete — Awaiting Approval to Execute  
-> **Last Updated:** 2026-04-18
+> **Status:** Phase 0 prep done (identity decision + docs). Branch / base.dev: see Phase 0 checklist.  
+> **Last Updated:** 2026-04-19
 
 > [!NOTE]
 > **Soal Base SKILL Tool (`npx skills add base/skills`):** Kita **tidak perlu install** skill ini. SKILL tersebut adalah instruksi generic untuk AI agent yang belum tahu konteks codebase. Migration plan ini sudah lebih spesifik, akurat untuk BareIt, dan sudah mengadopsi elemen-elemen berguna dari SKILL (provider stub, env vars cleanup, verification phase).
@@ -286,9 +286,9 @@ connectors: [injected(), baseAccount({ appName: 'BareIt' })]
 > Migrasi ini memerlukan keputusan besar terkait identity layer. Direkomendasikan dikerjakan di branch terpisah.
 
 ### Phase 0: Persiapan & Keputusan Arsitektur
-- [ ] Buat branch `feat/base-standard-migration`
-- [ ] Tentukan pendekatan identity: ubah `fid` → `address`, atau dual-support?
-- [ ] Register app di [base.dev](https://www.base.dev)
+- [x] Buat branch `feat/base-standard-migration` (dari default branch: `git fetch origin && git checkout -b feat/base-standard-migration`)
+- [x] Tentukan pendekatan identity: **dual-support transisi** — tambah `wallet_address`, pertahankan `fid` untuk data lama, backfill/linking manual bila perlu; baca prioritas di `app/lib/migration/identity-policy.ts`
+- [ ] Register app di [base.dev](https://www.base.dev) (manual): siapkan nama app, URL production/staging, icon; setelah Phase 1–2 selesai, lengkapi metadata SIWE / domain allowlist sesuai panduan Base
 
 ### Phase 1: Ganti Wagmi Config & Provider
 - [ ] Install `@base-org/account`, uninstall `@farcaster/miniapp-wagmi-connector`
