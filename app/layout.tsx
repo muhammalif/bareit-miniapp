@@ -23,6 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
           },
         },
       }),
+      "base:app_id": "69c3bf126d153fb47b06addd",
     },
   };
 }
