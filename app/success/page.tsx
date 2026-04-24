@@ -1,29 +1,15 @@
 "use client";
 
-import sdk from '@farcaster/miniapp-sdk';
-import { farcasterConfig } from "@/farcaster.config";
+import { useState } from "react";
+import { ShareDrawer } from "@/app/components/ShareDrawer";
 import styles from "./page.module.css";
 
 export default function Success() {
+  const [shareText, setShareText] = useState<string | null>(null);
 
-  const handleShare = async () => {
-    try {
-      const text = `Yay! I just joined the waitlist for ${farcasterConfig.miniapp.name.toUpperCase()}! `;
-
-      const result = await sdk.actions.composeCast({
-        text: text,
-        embeds: [process.env.NEXT_PUBLIC_URL || ""]
-      });
-
-      // result.cast can be null if user cancels
-      if (result?.cast) {
-        console.log("Cast created successfully:", result.cast.hash);
-      } else {
-        console.log("User cancelled the cast");
-      }
-    } catch (error) {
-      console.error("Error sharing cast:", error);
-    }
+  const handleShare = () => {
+    const text = `Yay! I just joined BareIt! Dare to play? ${process.env.NEXT_PUBLIC_URL || ""}`;
+    setShareText(text);
   };
 
   return (
@@ -41,11 +27,10 @@ export default function Success() {
             </div>
           </div>
 
-          <h1 className={styles.title}>Welcome to the {farcasterConfig.miniapp.name.toUpperCase()}!</h1>
+          <h1 className={styles.title}>Welcome to BareIt!</h1>
 
           <p className={styles.subtitle}>
-            You&apos;re in! We&apos;ll notify you as soon as we launch.<br />
-            Get ready to experience the future of onchain marketing.
+            You&apos;re in! Get ready for the ultimate Truth or Dare experience on Base.
           </p>
 
           <button onClick={handleShare} className={styles.shareButton}>
@@ -53,6 +38,12 @@ export default function Success() {
           </button>
         </div>
       </div>
+
+      <ShareDrawer 
+        isOpen={!!shareText} 
+        onClose={() => setShareText(null)} 
+        shareText={shareText || ""} 
+      />
     </div>
   );
 }

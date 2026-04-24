@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { fetchUserChallengeHistory, type ChallengeHistoryEntry } from "@/app/lib/queries";
-import { useMiniApp } from "@/app/providers/MiniAppProvider";
+import { useAuth } from "@/app/hooks/useAuth";
 
 // ── helpers ──────────────────────────────────────────────────────────
 const STATUS_MAP: Record<string, { emoji: string; label: string; className: string }> = {
@@ -43,19 +43,18 @@ interface Props {
 }
 
 export function ChallengeHistoryScreen({ onBack }: Props) {
-    const { context } = useMiniApp();
-    const fid = context?.user?.fid;
+    const { address } = useAuth();
     const [history, setHistory] = useState<ChallengeHistoryEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [filter, setFilter] = useState<"ALL" | "SOLO" | "SOCIAL">("ALL");
 
     const load = useCallback(async () => {
-        if (!fid) return;
+        if (!address) return;
         setIsLoading(true);
-        const data = await fetchUserChallengeHistory(fid);
+        const data = await fetchUserChallengeHistory(address);
         setHistory(data);
         setIsLoading(false);
-    }, [fid]);
+    }, [address]);
 
     useEffect(() => {
         load();
@@ -68,8 +67,9 @@ export function ChallengeHistoryScreen({ onBack }: Props) {
         completed: history.filter((h) => h.status === "COMPLETED").length,
         totalXp: history.reduce((sum, h) => {
             if (h.status !== "COMPLETED") return sum;
-            if (h.challenger_fid === fid) return sum + h.xp_challenger;
-            return sum + h.xp_target;
+            // Match on wallet address (primary identity post-migration)
+            const isChallenger = h.challenger_wallet?.toLowerCase() === address?.toLowerCase();
+            return sum + (isChallenger ? h.xp_challenger : h.xp_target);
         }, 0),
     };
 
@@ -135,7 +135,8 @@ export function ChallengeHistoryScreen({ onBack }: Props) {
                     ) : (
                         filtered.map((entry) => {
                             const status = STATUS_MAP[entry.status] ?? STATUS_MAP.PENDING;
-                            const isMeChallenger = entry.challenger_fid === fid;
+                            // Match on wallet address (primary identity)
+                            const isMeChallenger = entry.challenger_wallet?.toLowerCase() === address?.toLowerCase();
                             const role = entry.mode === "SOLO" ? "Player" : isMeChallenger ? "Challenger" : "Target";
                             const contentType = entry.content_library?.type ?? (entry.session_type === "truth_showdown" ? "truth" : "dare");
 

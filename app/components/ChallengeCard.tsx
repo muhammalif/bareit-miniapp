@@ -2,6 +2,7 @@ import { CATEGORY_MAP, DIFFICULTY_MAP, MODE_MAP, BASESCAN_TX_URL } from "@/app/l
 import { motion } from "framer-motion";
 import confetti from "canvas-confetti";
 import { useEffect } from "react";
+import { ShareDrawer } from "@/app/components/ShareDrawer";
 
 import type { GameState } from "@/app/hooks/useGame";
 
@@ -230,6 +231,13 @@ export function ChallengeCard({ game }: Props) {
                     </>
                 )}
             </div>
+
+            {/* Share Drawer */}
+            <ShareDrawer 
+                isOpen={!!game.pendingShareText} 
+                onClose={() => game.setPendingShareText(null)} 
+                shareText={game.pendingShareText || ""} 
+            />
         </main>
     );
 }

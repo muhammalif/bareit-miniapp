@@ -42,6 +42,9 @@ function HomeContent() {
         onSwitch={setActiveTab}
         avatarUrl={profile.userProfile?.pfp_url}
         xp={profile.userProfile?.total_xp}
+        isConnected={game.isConnected}
+        isSigningIn={game.isSigningIn}
+        onConnectWallet={game.signIn}
       />
       <AnimatePresence mode="wait">
         {activeTab === "play" && (
@@ -95,4 +98,3 @@ export default function Home() {
     </Suspense>
   );
 }
-

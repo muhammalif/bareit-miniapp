@@ -10,9 +10,20 @@ interface Props {
     onSwitch: (tab: TabId) => void;
     avatarUrl?: string;
     xp?: number;
+    isConnected: boolean;
+    isSigningIn?: boolean;
+    onConnectWallet: () => void;
 }
 
-export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props) {
+export function FloatingNavButton({
+    activeTab,
+    onSwitch,
+    avatarUrl,
+    xp,
+    isConnected,
+    isSigningIn,
+    onConnectWallet,
+}: Props) {
     const isPlay = activeTab === "play";
     const isProfile = activeTab === "profile";
     const isHistory = activeTab === "history";
@@ -21,20 +32,30 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
         <>
             {isPlay ? (
                 <motion.button
-                    whileTap={{ scale: 0.85 }}
-                    className="floating-avatar-only"
-                    onClick={() => onSwitch("profile")}
+                    whileTap={{ scale: 0.9 }}
+                    className="floating-nav-btn"
+                    onClick={isConnected ? () => onSwitch("profile") : onConnectWallet}
                 >
-                    {avatarUrl ? (
-                        <Image
-                            src={avatarUrl}
-                            alt="Profile"
-                            className="floating-nav-avatar"
-                            width={44}
-                            height={44}
-                        />
+                    {isConnected ? (
+                        <>
+                            {avatarUrl ? (
+                                <Image
+                                    src={avatarUrl}
+                                    alt="Profile"
+                                    className="floating-nav-avatar"
+                                    width={36}
+                                    height={36}
+                                />
+                            ) : (
+                                <span className="floating-nav-avatar-fallback">👤</span>
+                            )}
+                        </>
                     ) : (
-                        <span className="floating-nav-avatar-fallback">👤</span>
+                        <>
+                            <span className="floating-nav-label">
+                                {isSigningIn ? "Connecting..." : "Connect Wallet"}
+                            </span>
+                        </>
                     )}
                 </motion.button>
             ) : isProfile ? (
@@ -74,4 +95,3 @@ export function FloatingNavButton({ activeTab, onSwitch, avatarUrl, xp }: Props)
         </>
     );
 }
-

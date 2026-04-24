@@ -99,10 +99,15 @@ export function ProfileScreen({ profile }: Props) {
                         </div>
                     ) : (
                         leaderboard.map((entry) => {
-                            const isCurrentUser = entry.fid === userProfile?.fid;
+                            const entryWallet = entry.wallet_address?.toLowerCase();
+                            const currentWallet = userProfile?.wallet_address?.toLowerCase();
+                            const isCurrentUser = !!entryWallet && !!currentWallet && entryWallet === currentWallet;
+                            const rowKey = entry.wallet_address
+                                ? `wallet-${entry.wallet_address.toLowerCase()}`
+                                : `legacy-${entry.fid ?? "unknown"}-${entry.rank}`;
                             const rankEmoji = entry.rank === 1 ? '👑' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : null;
                             return (
-                                <div key={entry.fid} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
+                                <div key={rowKey} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
                                     <div className="lb-rank">
                                         {rankEmoji ? <span className="text-[1.1rem]">{rankEmoji}</span> : <span>#{entry.rank}</span>}
                                     </div>

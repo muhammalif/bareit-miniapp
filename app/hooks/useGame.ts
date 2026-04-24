@@ -1,9 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import sdk from "@farcaster/miniapp-sdk";
 import toast from "react-hot-toast";
-import { useMiniApp } from "@/app/providers/MiniAppProvider";
+import { useAuth } from "@/app/hooks/useAuth";
 import { useOnchainSubmit } from "@/app/hooks/useOnchainSubmit";
 import {
     withRetry,
@@ -20,16 +19,25 @@ import {
     ChallengeDifficulty,
     Challenge,
 } from "@/app/lib/queries";
-import { AuthResponse, ChallengeSession } from "@/app/lib/types";
+import { ChallengeSession } from "@/app/lib/types";
 import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET, BASESCAN_TX_URL } from "@/app/lib/constants";
 
-export function useGame(incomingChallengeId?: string | null) {
-    const { context, isReady } = useMiniApp();
-    const onchain = useOnchainSubmit();
+/**
+ * useGame — Core game logic hook
+ *
+ * Phase 2 Migration:
+ * - Removed legacy mini-app SDK auth and action helpers
+ * - Replaced with wallet-based auth and standard browser actions
+ * - Added: useAuth() hook for SIWE-based authentication
+ *
+ * Phase 4 TODO:
+ * - All `authData.user.fid` references need to migrate to `authData.user.address`
+ * - DB queries using `fid` need to be updated to use `address`
+ */
 
-    // --- AUTH ---
-    const [authData, setAuthData] = useState<AuthResponse | null>(null);
-    const [isAuthLoading, setIsAuthLoading] = useState(true);
+export function useGame(incomingChallengeId?: string | null) {
+    const { authData, isAuthLoading, isSigningIn, isConnected, address, signIn } = useAuth();
+    const onchain = useOnchainSubmit();
 
     // --- GAME ---
     const [mode, setMode] = useState<ChallengeMode>("SOLO");
@@ -50,24 +58,8 @@ export function useGame(incomingChallengeId?: string | null) {
     const [pendingTruthChallenge, setPendingTruthChallenge] = useState<ChallengeSession | null>(null);
     const [pendingDareChain, setPendingDareChain] = useState<ChallengeSession | null>(null);
 
-    // --- EFFECT: Farcaster Auth ---
-    useEffect(() => {
-        const authenticate = async () => {
-            try {
-                const response = await sdk.quickAuth.fetch("/api/auth");
-                const data = await response.json();
-                setAuthData(data);
-            } catch {
-                // Auth error silently handled; user sees lobby without auth
-            } finally {
-                setIsAuthLoading(false);
-            }
-        };
-
-        if (isReady) {
-            authenticate();
-        }
-    }, [isReady]);
+    // --- Share state (Phase 3: will be replaced by Share Drawer) ---
+    const [pendingShareText, setPendingShareText] = useState<string | null>(null);
 
     // --- EFFECT: Loading message cycle ---
     useEffect(() => {
@@ -87,7 +79,7 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleStartGame = async () => {
         if (!authData?.success) {
-            toast("Wait a moment, verifying your Farcaster account!", { icon: "⏳" });
+            toast("Connect your wallet to play!", { icon: "👛" });
             return;
         }
 
@@ -105,6 +97,7 @@ export function useGame(incomingChallengeId?: string | null) {
                 setIsIncomingMode(false);
                 setPendingTruthChallenge(null);
                 setPendingDareChain(null);
+                setPendingShareText(null);
             } else {
                 toast.error("This combination is empty in the database. Try changing the difficulty or category, bro!");
             }
@@ -122,27 +115,29 @@ export function useGame(incomingChallengeId?: string | null) {
             return;
         }
         if (!currentChallenge) return;
-        if (!authData?.user?.fid) return;
+        if (!authData?.user?.address) return;
+
+        const userAddress = authData.user.address;
 
         setIsVerifying(true);
         try {
             await ensureProfileExists(
-                authData.user.fid,
-                context?.user?.username || "degen",
-                context?.user?.displayName,
-                context?.user?.pfpUrl
+                userAddress,
+                address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
+                undefined,
+                undefined
             );
 
             // ⭐ Submit Truth onchain → get tx hash
-            const txHash = await onchain.submitTruthOnchain(authData.user.fid, truthAnswer.trim());
+            const txHash = await onchain.submitTruthOnchain(0, truthAnswer.trim());
             if (!txHash) {
                 console.warn("Onchain tx failed — proceeding without proof. Contract may not be deployed on this chain yet.");
             }
 
             if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
                 const completed = await completeTruthChallenge(incomingChallenge.id, {
-                    targetFid: authData.user.fid,
-                    targetUsername: context?.user?.username,
+                    targetWallet: userAddress,
+                    targetUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
                     targetAnswer: truthAnswer.trim(),
                     proofTxHash: txHash ?? undefined,
                 });
@@ -151,11 +146,12 @@ export function useGame(incomingChallengeId?: string | null) {
                     return;
                 }
                 setIsSuccess(true);
-                await sdk.actions.composeCast({
-                    text: txHash 
-                        ? `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
-                        : `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n@${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n@${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`,
-                });
+                // Phase 3 TODO: Replace with Share Drawer
+                setPendingShareText(
+                    txHash
+                        ? `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
+                        : `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`
+                );
                 return;
             }
 
@@ -164,8 +160,8 @@ export function useGame(incomingChallengeId?: string | null) {
                     contentId: currentChallenge.id,
                     category: currentChallenge.category,
                     difficulty: currentChallenge.difficulty,
-                    challengerFid: authData.user.fid,
-                    challengerUsername: context?.user?.username,
+                    challengerWallet: userAddress,
+                    challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
                     challengerAnswer: truthAnswer.trim(),
                     xpChallenger: XP_CHALLENGER,
                     xpTarget: XP_TARGET,
@@ -185,34 +181,37 @@ export function useGame(incomingChallengeId?: string | null) {
                 contentId: currentChallenge.id,
                 category: currentChallenge.category,
                 difficulty: currentChallenge.difficulty,
-                fid: authData.user.fid,
-                username: context?.user?.username,
+                wallet: userAddress,
+                username: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
                 answer: truthAnswer.trim(),
                 xpChallenger: XP_TARGET,
                 proofTxHash: txHash ?? undefined,
             });
 
             setIsSuccess(true);
-            await sdk.actions.composeCast({
-                text: txHash
+            // Phase 3 TODO: Replace with Share Drawer
+            setPendingShareText(
+                txHash
                     ? `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`
-                    : `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`,
-            });
+                    : `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`
+            );
         } catch (error) {
-            console.error("Cast failed", error);
+            console.error("Truth submit failed", error);
         } finally {
             setIsVerifying(false);
         }
     };
 
     const finalizeDareSession = async (txHash?: string) => {
-        if (!currentChallenge || !authData?.user?.fid) return;
+        if (!currentChallenge || !authData?.user?.address) return;
+
+        const userAddress = authData.user.address;
 
         await ensureProfileExists(
-            authData.user.fid,
-            context?.user?.username || "degen",
-            context?.user?.displayName,
-            context?.user?.pfpUrl
+            userAddress,
+            address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
+            undefined,
+            undefined
         );
 
         if (mode === "SOLO") {
@@ -220,8 +219,8 @@ export function useGame(incomingChallengeId?: string | null) {
                 contentId: currentChallenge.id,
                 category: currentChallenge.category,
                 difficulty: currentChallenge.difficulty,
-                fid: authData.user.fid,
-                username: context?.user?.username,
+                wallet: userAddress,
+                username: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
                 xpChallenger: XP_TARGET,
                 proofTxHash: txHash,
             });
@@ -233,8 +232,8 @@ export function useGame(incomingChallengeId?: string | null) {
                 contentId: currentChallenge.id,
                 category: currentChallenge.category,
                 difficulty: currentChallenge.difficulty,
-                challengerFid: authData.user.fid,
-                challengerUsername: context?.user?.username,
+                challengerWallet: userAddress,
+                challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
                 chainRootId: incomingChallenge.chain_root_id || incomingChallenge.id,
                 parentId: incomingChallenge.id,
                 chainDepth: (incomingChallenge.chain_depth || 1) + 1,
@@ -250,8 +249,8 @@ export function useGame(incomingChallengeId?: string | null) {
             contentId: currentChallenge.id,
             category: currentChallenge.category,
             difficulty: currentChallenge.difficulty,
-            challengerFid: authData.user.fid,
-            challengerUsername: context?.user?.username,
+            challengerWallet: userAddress,
+            challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
             chainDepth: 1,
             xpChallenger: XP_CHALLENGER,
             xpTarget: XP_TARGET,
@@ -261,29 +260,30 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleDareAction = async () => {
-        if (!currentChallenge || !authData?.user?.fid) return;
+        if (!currentChallenge || !authData?.user?.address) return;
         const req = currentChallenge.requirement;
-        const fid = authData.user.fid;
 
         switch (req) {
             case "swap":
-                sdk.actions.openUrl("https://app.uniswap.org/swap?chain=base");
+                // Open the swap page in a new browser tab
+                window.open("https://app.uniswap.org/swap?chain=base", "_blank");
                 break;
 
             case "cast": {
                 setIsVerifying(true);
                 try {
-                    const txHashCast = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                    const txHashCast = await onchain.submitDareOnchain(0, currentChallenge.content);
                     if (!txHashCast) {
                         console.warn("Onchain tx failed for cast dare — proceeding without proof.");
                     }
                     await finalizeDareSession(txHashCast ?? undefined);
                     setIsSuccess(true);
-                    await sdk.actions.composeCast({
-                        text: txHashCast
+                    // Phase 3 TODO: Replace with Share Drawer
+                    setPendingShareText(
+                        txHashCast
                             ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`
-                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
-                    });
+                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
+                    );
                 } catch (err) {
                     console.error("Dare cast failed:", err);
                     toast.error("Something went wrong. Please try again.");
@@ -298,7 +298,6 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashMint = await onchain.submitMintCowardOnchain();
                     if (txHashMint === "ALREADY_MINTED") {
-                        // User already owns it! Auto-complete the dare for free.
                         await finalizeDareSession();
                         setIsSuccess(true);
                         break;
@@ -308,11 +307,12 @@ export function useGame(incomingChallengeId?: string | null) {
                     }
                     await finalizeDareSession(txHashMint ?? undefined);
                     setIsSuccess(true);
-                    await sdk.actions.composeCast({
-                        text: txHashMint
+                    // Phase 3 TODO: Replace with Share Drawer
+                    setPendingShareText(
+                        txHashMint
                             ? `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`
-                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\nDare to play? ${DEEP_LINK_BASE}`,
-                    });
+                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\nDare to play? ${DEEP_LINK_BASE}`
+                    );
                 } catch (err) {
                     console.error("Dare mint failed:", err);
                     toast.error("Something went wrong with the mint. Please try again.");
@@ -331,11 +331,12 @@ export function useGame(incomingChallengeId?: string | null) {
                     }
                     await finalizeDareSession(txHashTransfer ?? undefined);
                     setIsSuccess(true);
-                    await sdk.actions.composeCast({
-                        text: txHashTransfer
+                    // Phase 3 TODO: Replace with Share Drawer
+                    setPendingShareText(
+                        txHashTransfer
                             ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`
-                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`,
-                    });
+                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
+                    );
                 } catch (err) {
                     console.error("Dare transfer failed:", err);
                     toast.error("Something went wrong with the transfer. Please try again.");
@@ -346,13 +347,14 @@ export function useGame(incomingChallengeId?: string | null) {
             }
 
             case "follow":
-                sdk.actions.openUrl("https://warpcast.com/jessepollak");
+                // Open the follow target in a new browser tab
+                window.open("https://warpcast.com/jessepollak", "_blank");
                 break;
 
             case "none": {
                 setIsVerifying(true);
                 try {
-                    const txHashNone = await onchain.submitDareOnchain(fid, currentChallenge.content);
+                    const txHashNone = await onchain.submitDareOnchain(0, currentChallenge.content);
                     if (!txHashNone) {
                         console.warn("Onchain tx failed for none dare — proceeding without proof.");
                     }
@@ -374,13 +376,12 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleVerifyDare = async () => {
-        if (!currentChallenge || !authData?.user?.fid) return;
+        if (!currentChallenge || !authData?.user?.address) return;
 
         setIsVerifying(true);
         try {
-            // ⭐ Submit Dare onchain → get tx hash
             const txHash = await onchain.submitDareOnchain(
-                authData.user.fid,
+                0,
                 currentChallenge.content
             );
             if (!txHash) {
@@ -389,11 +390,12 @@ export function useGame(incomingChallengeId?: string | null) {
 
             await finalizeDareSession(txHash ?? undefined);
             setIsSuccess(true);
-            sdk.actions.composeCast({
-                text: txHash
+            // Phase 3 TODO: Replace with Share Drawer
+            setPendingShareText(
+                txHash
                     ? `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base 🛡️`
-                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\nVerified on Base 🛡️`,
-            });
+                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\nVerified on Base 🛡️`
+            );
         } catch (error) {
             console.error("Dare verify failed", error);
         } finally {
@@ -403,26 +405,21 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleChallengeFriend = async () => {
         if (!pendingTruthChallenge) return;
-        try {
-            const link = `${DEEP_LINK_BASE}?challenge=${pendingTruthChallenge.id}`;
-            await sdk.actions.composeCast({
-                text: `🎯 I answered this truth. Can you handle the same one?\n\n${link}`,
-            });
-        } catch (error) {
-            console.error("Failed to compose challenge cast", error);
-        }
+        const link = `${DEEP_LINK_BASE}?challenge=${pendingTruthChallenge.id}`;
+        // Phase 3 TODO: Replace with Share Drawer (Viral Invite mode)
+        setPendingShareText(`🎯 I answered this truth. Can you handle the same one?\n\n${link}`);
     };
 
     const handlePassTheChain = async () => {
         if (!pendingDareChain) return;
-        try {
-            const link = `${DEEP_LINK_BASE}?challenge=${pendingDareChain.id}`;
-            await sdk.actions.composeCast({
-                text: `🔗 You're next in my dare chain. Keep it going!\n\n${link}`,
-            });
-        } catch (error) {
-            console.error("Failed to compose chain cast", error);
-        }
+        const link = `${DEEP_LINK_BASE}?challenge=${pendingDareChain.id}`;
+        // Phase 3 TODO: Replace with Share Drawer (Viral Invite mode)
+        setPendingShareText(`🔗 You're next in my dare chain. Keep it going!\n\n${link}`);
+    };
+
+    const handleClose = () => {
+        // Standard web app flow does not need a close action here
+        // Could navigate home or close modal in the future
     };
 
     const loadIncomingChallenge = async (challengeId: string) => {
@@ -474,24 +471,26 @@ export function useGame(incomingChallengeId?: string | null) {
         setCurrentChallenge(newDare);
     };
 
-    const handleClose = () => {
-        sdk.actions.close();
-    };
-
     const resetChallenge = () => {
         setCurrentChallenge(null);
         setIncomingChallenge(null);
         setIsIncomingMode(false);
         setPendingTruthChallenge(null);
         setPendingDareChain(null);
+        setPendingShareText(null);
         onchain.resetTx();
     };
 
-    const username = context?.user?.username || "degen";
+    const username = address
+        ? `${address.slice(0, 6)}...${address.slice(-4)}`
+        : "degen";
 
     return {
         // Auth
         isAuthLoading,
+        isSigningIn,
+        isConnected,
+        signIn,
         // Repeat play
         hasPlayedBefore,
         // Game config
@@ -511,6 +510,9 @@ export function useGame(incomingChallengeId?: string | null) {
         isIncomingMode,
         pendingTruthChallenge,
         pendingDareChain,
+        // Share state (Phase 3: will be consumed by Share Drawer)
+        pendingShareText,
+        setPendingShareText,
         // Onchain state
         txHash: onchain.txHash,
         txStatus: onchain.status,

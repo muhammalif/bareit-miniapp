@@ -1,28 +1,24 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Slackey } from "next/font/google";
 import { SafeArea } from "@/app/components/SafeArea";
-import { farcasterConfig } from "@/farcaster.config";
+import { appConfig } from "@/app.config";
 import { Providers } from "@/app/providers";
 import { Toaster } from "react-hot-toast";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
-    title: farcasterConfig.miniapp.name,
-    description: farcasterConfig.miniapp.description,
-    // /harden L-5: Explicit viewport prevents double-tap zoom in Farcaster WebView
+    title: appConfig.name,
+    description: appConfig.description,
+    openGraph: {
+      title: appConfig.ogTitle,
+      description: appConfig.ogDescription,
+      images: [appConfig.ogImageUrl],
+      url: appConfig.homeUrl,
+      type: "website",
+    },
+    // /harden L-5: Explicit viewport prevents double-tap zoom
     other: {
-      "fc:frame": JSON.stringify({
-        version: farcasterConfig.miniapp.version,
-        imageUrl: farcasterConfig.miniapp.heroImageUrl,
-        button: {
-          title: `Join ${farcasterConfig.miniapp.name} to play Truth or Dare onchain`,
-          action: {
-            name: `Launch ${farcasterConfig.miniapp.name}`,
-            type: "launch_frame",
-          },
-        },
-      }),
       "base:app_id": "69c3bf126d153fb47b06addd",
     },
   };
@@ -58,15 +54,15 @@ export default function RootLayout({
       <html lang="en">
         <body className={`${plusJakartaSans.variable} ${slackey.variable}`}>
           <SafeArea>{children}</SafeArea>
-          <Toaster 
-            position="top-center" 
+          <Toaster
+            position="top-center"
             toastOptions={{
               style: {
                 background: '#333',
                 color: '#fff',
                 borderRadius: '12px',
               },
-            }} 
+            }}
           />
         </body>
       </html>

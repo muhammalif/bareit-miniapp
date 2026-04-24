@@ -7,7 +7,7 @@ export type ChallengeCategory = 'DEGEN' | 'BUILDER' | 'SOCIAL' | 'CHAOS'
 export type ChallengeMode = 'SOLO' | 'SOCIAL' | 'BOTH'
 export type ChallengeDifficulty = 'EASY' | 'MEDIUM' | 'HARD'
 
-// Main Interface 
+// Main Interface
 export interface Challenge {
     id: number
     type: ChallengeType
@@ -40,21 +40,34 @@ export async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, delayMs
 
 
 /**
- * Ensure user profile exists before creating challenges
+ * Ensure user profile exists by wallet_address (primary identity post-migration).
+ *
+ * Phase 4 Migration:
+ * - Primary key is now `wallet_address` (not `fid`)
+ * - `fid` kept as nullable backward-compat column
+ * - Uses upsert on `wallet_address` conflict
  */
 export async function ensureProfileExists(
-    fid: number,
+    walletAddress: string,
     username: string,
     displayName?: string,
     pfpUrl?: string
 ) {
-    const { error } = await supabase.rpc('ensure_user_profile', {
-        p_fid: fid,
-        p_username: username,
-        p_display_name: displayName || null,
-        p_pfp_url: pfpUrl || null
-    });
-    
+    const { error } = await supabase
+        .from('profiles')
+        .upsert(
+            {
+                wallet_address: walletAddress.toLowerCase(),
+                username,
+                display_name: displayName || null,
+                pfp_url: pfpUrl || null,
+            },
+            {
+                onConflict: 'wallet_address',
+                ignoreDuplicates: false, // always update username/pfp if changed
+            }
+        );
+
     if (error) {
         console.error("Failed to ensure profile exists:", error);
     }
@@ -114,30 +127,49 @@ export async function fetchChallengeContentById(contentId: number): Promise<Chal
 }
 
 /**
- * Fetch user profile by FID from profiles table
+ * Fetch user profile by wallet_address from profiles table.
+ *
+ * Phase 4 Migration: Replaced `fetchUserProfile(fid)` with address-based lookup.
  */
-export async function fetchUserProfile(fid: number): Promise<{ total_xp: number; streak_count: number; display_name?: string } | null> {
+export async function fetchUserProfile(
+    walletAddress: string
+): Promise<{ total_xp: number; streak_count: number; display_name?: string; username?: string; pfp_url?: string } | null> {
     const { data, error } = await supabase
         .from('profiles')
-        .select('total_xp, streak_count, display_name')
-        .eq('fid', fid)
-        .single()
+        .select('total_xp, streak_count, display_name, username, pfp_url')
+        .eq('wallet_address', walletAddress.toLowerCase())
+        .maybeSingle()  // returns null instead of error if no row
 
     if (error) {
-        console.warn('User profile not found, returning defaults')
+        console.warn('User profile query failed:', error.message)
         return { total_xp: 0, streak_count: 0 }
     }
 
-    return data as { total_xp: number; streak_count: number; display_name?: string }
+    if (!data) {
+        // No profile yet — return defaults (will be created on next ensureProfileExists)
+        return { total_xp: 0, streak_count: 0 }
+    }
+
+    return data as { total_xp: number; streak_count: number; display_name?: string; username?: string; pfp_url?: string }
 }
 
 /**
  * Fetch global leaderboard — top players sorted by total_xp
+ *
+ * Phase 4 Migration: Returns wallet_address as primary identity.
+ * fid kept for backward compat with existing rows.
  */
-export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; username: string; display_name?: string; total_xp: number; pfp_url?: string }[]> {
+export async function fetchLeaderboard(limit = 20): Promise<{
+    wallet_address: string | null;
+    fid: number | null;
+    username: string;
+    display_name?: string;
+    total_xp: number;
+    pfp_url?: string;
+}[]> {
     const { data, error } = await supabase
         .from('profiles')
-        .select('fid, username, display_name, total_xp, pfp_url')
+        .select('wallet_address, fid, username, display_name, total_xp, pfp_url')
         .order('total_xp', { ascending: false })
         .limit(limit)
 
@@ -146,14 +178,22 @@ export async function fetchLeaderboard(limit = 20): Promise<{ fid: number; usern
         return []
     }
 
-    return (data || []) as { fid: number; username: string; display_name?: string; total_xp: number; pfp_url?: string }[]
+    return (data || []) as {
+        wallet_address: string | null;
+        fid: number | null;
+        username: string;
+        display_name?: string;
+        total_xp: number;
+        pfp_url?: string;
+    }[]
 }
 
 interface CreateTruthChallengeInput {
     contentId: number
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
-    challengerFid: number
+    challengerWallet: string       // Phase 4: primary identity
+    challengerFid?: number          // Phase 4: deprecated, kept for backward compat
     challengerUsername?: string
     challengerAnswer: string
     xpChallenger: number
@@ -165,7 +205,8 @@ interface CreateDareChainEntryInput {
     contentId: number
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
-    challengerFid: number
+    challengerWallet: string        // Phase 4: primary identity
+    challengerFid?: number           // Phase 4: deprecated
     challengerUsername?: string
     chainRootId?: string
     parentId?: string
@@ -176,7 +217,8 @@ interface CreateDareChainEntryInput {
 }
 
 interface CompleteTruthChallengeInput {
-    targetFid: number
+    targetWallet: string            // Phase 4: primary identity
+    targetFid?: number              // Phase 4: deprecated
     targetUsername?: string
     targetAnswer: string
     proofTxHash?: string
@@ -186,7 +228,8 @@ interface CreateSoloSessionInput {
     contentId: number
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
-    fid: number
+    wallet: string                  // Phase 4: primary identity
+    fid?: number                    // Phase 4: deprecated, kept for backward compat
     username?: string
     answer?: string
     xpChallenger: number
@@ -202,7 +245,8 @@ export async function createSoloSession(input: CreateSoloSessionInput): Promise<
             content_id: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.fid,
+            challenger_fid: input.fid || null,          // backward compat, nullable
+            challenger_wallet: input.wallet.toLowerCase(),
             challenger_username: input.username || null,
             challenger_answer: input.answer || null,
             status: 'COMPLETED',
@@ -231,7 +275,8 @@ export async function createTruthChallenge(input: CreateTruthChallengeInput): Pr
             content_id: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.challengerFid,
+            challenger_fid: input.challengerFid || null,
+            challenger_wallet: input.challengerWallet.toLowerCase(),
             challenger_username: input.challengerUsername || null,
             challenger_answer: input.challengerAnswer,
             status: 'PENDING',
@@ -259,7 +304,8 @@ export async function createDareChainEntry(input: CreateDareChainEntryInput): Pr
             content_id: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.challengerFid,
+            challenger_fid: input.challengerFid || null,
+            challenger_wallet: input.challengerWallet.toLowerCase(),
             challenger_username: input.challengerUsername || null,
             chain_root_id: input.chainRootId || null,
             parent_id: input.parentId || null,
@@ -316,7 +362,8 @@ export async function completeTruthChallenge(
     const { data, error } = await supabase
         .from('challenges')
         .update({
-            target_fid: targetData.targetFid,
+            target_fid: targetData.targetFid || null,
+            target_wallet: targetData.targetWallet.toLowerCase(),
             target_username: targetData.targetUsername || null,
             target_answer: targetData.targetAnswer,
             status: 'COMPLETED',
@@ -361,9 +408,17 @@ export type ChallengeHistoryEntry = ChallengeSession & {
 };
 
 /**
- * Fetch challenge history for a specific user (as challenger or target)
+ * Fetch challenge history for a specific user by wallet address.
+ *
+ * Phase 4 Migration: Replaced fid-based lookup with wallet_address.
+ * Falls back to fid for legacy rows that haven't been migrated.
  */
-export async function fetchUserChallengeHistory(fid: number, limit = 50): Promise<ChallengeHistoryEntry[]> {
+export async function fetchUserChallengeHistory(
+    walletAddress: string,
+    limit = 50
+): Promise<ChallengeHistoryEntry[]> {
+    const addr = walletAddress.toLowerCase();
+
     const { data, error } = await supabase
         .from('challenges')
         .select(`
@@ -376,7 +431,7 @@ export async function fetchUserChallengeHistory(fid: number, limit = 50): Promis
                 requirement
             )
         `)
-        .or(`challenger_fid.eq.${fid},target_fid.eq.${fid}`)
+        .or(`challenger_wallet.eq.${addr},target_wallet.eq.${addr}`)
         .order('created_at', { ascending: false })
         .limit(limit);
 

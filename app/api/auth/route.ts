@@ -1,82 +1,49 @@
-import { Errors, createClient } from "@farcaster/quick-auth";
 import { NextRequest, NextResponse } from "next/server";
 
-const client = createClient();
-
-// Helper function to determine the correct domain for JWT verification
-function getUrlHost(request: NextRequest): string {
-  // First try to get the origin from the Origin header (most reliable for CORS requests)
-  const origin = request.headers.get("origin");
-  if (origin) {
-    try {
-      const url = new URL(origin);
-      return url.host;
-    } catch (error) {
-      console.warn("Invalid origin header:", origin, error);
-    }
-  }
-
-  // Fallback to Host header
-  const host = request.headers.get("host");
-  if (host) {
-    return host;
-  }
-
-  // Final fallback to environment variables (your original logic)
-  let urlValue: string;
-  if (process.env.VERCEL_ENV === "production") {
-    urlValue = process.env.NEXT_PUBLIC_URL!;
-  } else if (process.env.VERCEL_URL) {
-    urlValue = `https://${process.env.VERCEL_URL}`;
-  } else {
-    urlValue = "http://localhost:3000";
-  }
-
-  const url = new URL(urlValue);
-  return url.host;
-}
-
+/**
+ * GET /api/auth
+ *
+ * Phase 2 Migration: This endpoint now checks for an existing SIWE session
+ * via the bareit-session cookie. The actual SIWE auth flow is handled by
+ * /api/auth/siwe.
+ *
+ * Previously: Verified auth through the legacy mini-app JWT flow.
+ */
 export async function GET(request: NextRequest) {
-  // Because we're fetching this endpoint via `sdk.quickAuth.fetch`,
-  // if we're in a mini app, the request will include the necessary `Authorization` header.
-  const authorization = request.headers.get("Authorization");
+  const sessionCookie = request.cookies.get("bareit-session");
 
-  // Here we ensure that we have a valid token.
-  if (!authorization || !authorization.startsWith("Bearer ")) {
-    return NextResponse.json({ message: "Missing token" }, { status: 401 });
+  if (!sessionCookie?.value) {
+    return NextResponse.json(
+      { success: false, message: "Not authenticated" },
+      { status: 401 }
+    );
   }
 
   try {
-    // Now we verify the token. `domain` must match the domain of the request.
-    // In our case, we're using the `getUrlHost` function to get the domain of the request
-    // based on the Vercel environment. This will vary depending on your hosting provider.
-    const payload = await client.verifyJwt({
-      token: authorization.split(" ")[1] as string,
-      domain: getUrlHost(request),
-    });
+    const session = JSON.parse(
+      Buffer.from(sessionCookie.value, "base64").toString()
+    );
 
-    console.log("payload", payload);
+    // Check expiry
+    if (session.expiresAt && session.expiresAt < Math.floor(Date.now() / 1000)) {
+      return NextResponse.json(
+        { success: false, message: "Session expired" },
+        { status: 401 }
+      );
+    }
 
-    // If the token was valid, `payload.sub` will be the user's Farcaster ID.
-    const userFid = payload.sub;
-
-    // Return user information for your waitlist application
     return NextResponse.json({
       success: true,
       user: {
-        fid: userFid,
-        issuedAt: payload.iat,
-        expiresAt: payload.exp,
+        address: session.address,
+        issuedAt: session.issuedAt,
+        expiresAt: session.expiresAt,
       },
     });
-
-  } catch (e) {
-    if (e instanceof Errors.InvalidTokenError) {
-      return NextResponse.json({ message: "Invalid token" }, { status: 401 });
-    }
-    if (e instanceof Error) {
-      return NextResponse.json({ message: e.message }, { status: 500 });
-    }
-    throw e;
+  } catch {
+    return NextResponse.json(
+      { success: false, message: "Invalid session" },
+      { status: 401 }
+    );
   }
 }

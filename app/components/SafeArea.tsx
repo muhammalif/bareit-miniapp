@@ -1,6 +1,5 @@
 'use client'
 
-import { useMiniApp } from '@/app/providers/MiniAppProvider';
 import { ReactNode } from 'react';
 
 interface SafeAreaProps {
@@ -8,24 +7,25 @@ interface SafeAreaProps {
   className?: string;
 }
 
+/**
+ * SafeArea — Phase 4 Migration
+ *
+ * Previously read safe-area insets from the mini-app runtime.
+ * Now that we're a standard web app, there are no runtime-provided insets.
+ *
+ * This component is now a simple passthrough wrapper.
+ * If safe area insets are needed in a PWA context in the future, use:
+ * CSS env(safe-area-inset-top) / env(safe-area-inset-bottom) instead.
+ */
 export function SafeArea({ children, className }: SafeAreaProps) {
-  const { context, isReady } = useMiniApp();
-
-  // Only apply insets when running inside a mini app
-  if (!isReady || !context) {
-    return <div className={className}>{children}</div>;
-  }
-
-  const insets = context.client?.safeAreaInsets;
-
   return (
     <div
       className={className}
       style={{
-        paddingTop: insets?.top ?? 0,
-        paddingBottom: insets?.bottom ?? 0,
-        paddingLeft: insets?.left ?? 0,
-        paddingRight: insets?.right ?? 0,
+        paddingTop: 'env(safe-area-inset-top)',
+        paddingBottom: 'env(safe-area-inset-bottom)',
+        paddingLeft: 'env(safe-area-inset-left)',
+        paddingRight: 'env(safe-area-inset-right)',
       }}
     >
       {children}

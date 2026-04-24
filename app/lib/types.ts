@@ -1,7 +1,8 @@
 export interface AuthResponse {
     success: boolean;
     user?: {
-        fid: number;
+        address: string;      // wallet address (primary identity post-migration)
+        fid?: number;         // deprecated: kept for backward compat during Phase 4 migration
         issuedAt?: number;
         expiresAt?: number;
     };
@@ -12,7 +13,8 @@ export type TabId = 'play' | 'profile' | 'history';
 
 export interface LeaderboardEntry {
     rank: number;
-    fid: number;
+    wallet_address: string | null;  // Phase 4: primary identity
+    fid: number | null;             // deprecated: kept for backward compat
     username: string;
     display_name?: string;
     total_xp: number;
@@ -20,7 +22,8 @@ export interface LeaderboardEntry {
 }
 
 export interface UserProfile {
-    fid: number;
+    wallet_address: string;         // Phase 4: primary identity
+    fid?: number;                   // deprecated: kept for backward compat
     username: string;
     display_name?: string;
     pfp_url?: string;
@@ -38,10 +41,13 @@ export interface ChallengeSession {
     content_id: number | null;
     category: 'DEGEN' | 'BUILDER' | 'SOCIAL' | 'CHAOS';
     difficulty: 'EASY' | 'MEDIUM' | 'HARD';
-    challenger_fid: number | null;
+    // Identity: both wallet (new) and fid (legacy) present for backward compat
+    challenger_wallet: string | null;   // Phase 4: primary
+    challenger_fid: number | null;       // deprecated
     challenger_username: string | null;
     challenger_answer: string | null;
-    target_fid: number | null;
+    target_wallet: string | null;        // Phase 4: primary
+    target_fid: number | null;           // deprecated
     target_username: string | null;
     target_answer: string | null;
     chain_root_id: string | null;
