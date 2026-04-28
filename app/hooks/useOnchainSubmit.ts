@@ -44,19 +44,37 @@ export function useOnchainSubmit() {
     };
 
     const submitTruthOnchain = async (
-        fid: number,
+        _fid: number,
         answerText: string
     ): Promise<`0x${string}` | null> => {
         setIsPending(true);
         setTxError(null);
         try {
             const answerHash = keccak256(toHex(answerText));
+
+            // Dry-run simulation first — prevents failed wallet popup on revert
+            if (publicClient) {
+                try {
+                    await publicClient.simulateContract({
+                        address: BAREIT_CONTRACT_ADDRESS,
+                        abi: BAREIT_CHALLENGE_ABI,
+                        functionName: "submitTruth",
+                        args: [answerHash],
+                        account: address,
+                    });
+                } catch (simErr) {
+                    console.warn("submitTruth simulation failed — skipping onchain:", simErr);
+                    setIsPending(false);
+                    return null;
+                }
+            }
+
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitTruth",
-                args: [BigInt(fid), answerHash],
+                args: [answerHash],
             });
             setActiveTxHash(hash);
             setIsPending(false);
@@ -70,19 +88,37 @@ export function useOnchainSubmit() {
     };
 
     const submitDareOnchain = async (
-        fid: number,
+        _fid: number,
         proofText: string
     ): Promise<`0x${string}` | null> => {
         setIsPending(true);
         setTxError(null);
         try {
             const proofHash = keccak256(toHex(proofText));
+
+            // Dry-run simulation first — prevents failed wallet popup on revert
+            if (publicClient) {
+                try {
+                    await publicClient.simulateContract({
+                        address: BAREIT_CONTRACT_ADDRESS,
+                        abi: BAREIT_CHALLENGE_ABI,
+                        functionName: "submitDare",
+                        args: [proofHash],
+                        account: address,
+                    });
+                } catch (simErr) {
+                    console.warn("submitDare simulation failed — skipping onchain:", simErr);
+                    setIsPending(false);
+                    return null;
+                }
+            }
+
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
                 abi: BAREIT_CHALLENGE_ABI,
                 functionName: "submitDare",
-                args: [BigInt(fid), proofHash],
+                args: [proofHash],
             });
             setActiveTxHash(hash);
             setIsPending(false);

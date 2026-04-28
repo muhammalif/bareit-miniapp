@@ -1,3 +1,11 @@
+/**
+ * BareItChallenge v2 ABI — Wallet-based (no fid param)
+ *
+ * Phase 2 Migration: Uses msg.sender instead of fid.
+ * Contract removes InvalidFid error entirely.
+ *
+ * Deploy: bash contracts/deploy-v2.sh [testnet|mainnet]
+ */
 export const BAREIT_CHALLENGE_ABI = [
   {
     inputs: [],
@@ -5,18 +13,13 @@ export const BAREIT_CHALLENGE_ABI = [
     type: "error",
   },
   {
-    inputs: [],
-    name: "InvalidFid",
-    type: "error",
-  },
-  {
     anonymous: false,
     inputs: [
       {
         indexed: true,
-        internalType: "uint256",
-        name: "fid",
-        type: "uint256",
+        internalType: "address",
+        name: "player",
+        type: "address",
       },
       {
         indexed: false,
@@ -43,11 +46,6 @@ export const BAREIT_CHALLENGE_ABI = [
   {
     inputs: [
       {
-        internalType: "uint256",
-        name: "fid",
-        type: "uint256",
-      },
-      {
         internalType: "bytes32",
         name: "proofHash",
         type: "bytes32",
@@ -60,11 +58,6 @@ export const BAREIT_CHALLENGE_ABI = [
   },
   {
     inputs: [
-      {
-        internalType: "uint256",
-        name: "fid",
-        type: "uint256",
-      },
       {
         internalType: "bytes32",
         name: "answerHash",
