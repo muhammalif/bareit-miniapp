@@ -189,61 +189,49 @@ export function useAuth() {
   }, [disconnectAsync]);
 
   /**
-   * Initial session check on mount
-   * 
-   * Note: Intentionally uses empty dependency array to only run once on mount.
-   * The refs ensure we don't have stale closure issues.
+   * Reactive auth effect — triggers whenever wallet connection state changes.
+   *
+   * FIX: Replaced fire-once empty-dep useEffect with reactive [address, isConnected].
+   * Root cause: wagmi async reconnect completes AFTER mount, so the old empty-dep
+   * effect ran when isConnected=false/address=undefined → session check skipped →
+   * hasCheckedSession=true set prematurely → second effect blocked by guard → toast
+   * "Connect your wallet to play!" even though wallet was already connected.
    */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (hasCheckedSession.current) return;
-    
-    const initSession = async () => {
-      hasCheckedSession.current = true;
-      
-      // First check if there's an existing session
-      if (isConnected && address) {
-        const hasSession = await checkSession();
-        if (!hasSession) {
-          // No session but wallet connected → need to authenticate
-          // But wait a bit to avoid immediate popup on load
-          setTimeout(() => {
-            if (!authData?.success && !isAuthenticating.current) {
-              authenticate(address);
-            }
-          }, 500);
-        }
+    // Not ready yet — wagmi still reconnecting
+    if (!isConnected || !address) {
+      // If wallet explicitly disconnected (not just loading), clear auth
+      if (hasCheckedSession.current && !isConnected) {
+        setAuthData(null);
       }
-      
       setIsAuthLoading(false);
-    };
-    
-    initSession();
-  }, []); // Only run once on mount
-
-  /**
-   * Handle wallet connection changes
-   */
-  useEffect(() => {
-    // Only react to changes AFTER initial session check
-    if (!hasCheckedSession.current) return;
-    
-    if (!isConnected) {
-      // Wallet disconnected → clear auth
-      setAuthData(null);
-      setIsAuthLoading(false);
-    } else if (isConnected && address && !authData?.success && !isAuthenticating.current) {
-      // Wallet connected but no auth → check if we need to auth
-      // This handles the case where user connects via button
-      const shouldAuth = async () => {
-        const hasSession = await checkSession();
-        if (!hasSession && !isAuthenticating.current) {
-          authenticate(address);
-        }
-      };
-      shouldAuth();
+      return;
     }
-  }, [isConnected, address, authData?.success, authenticate, checkSession]);
+
+    // Already authenticated with same address — skip
+    if (authData?.success && authData.user?.address?.toLowerCase() === address.toLowerCase()) {
+      setIsAuthLoading(false);
+      return;
+    }
+
+    // Auth already in progress — skip
+    if (isAuthenticating.current) return;
+
+    const runAuth = async () => {
+      hasCheckedSession.current = true;
+      setIsAuthLoading(true);
+
+      const hasSession = await checkSession();
+      if (!hasSession && !isAuthenticating.current) {
+        await authenticate(address);
+      } else {
+        setIsAuthLoading(false);
+      }
+    };
+
+    runAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConnected, address]);
 
   return {
     authData,
