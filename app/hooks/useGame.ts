@@ -121,12 +121,16 @@ export function useGame(incomingChallengeId?: string | null) {
 
         setIsVerifying(true);
         try {
-            await ensureProfileExists(
+            const profileReady = await ensureProfileExists(
                 userAddress,
                 address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
                 undefined,
                 undefined
             );
+            if (!profileReady) {
+                toast.error("Failed to register profile. Please try again.");
+                return;
+            }
 
             // ⭐ Submit Truth onchain → get tx hash
             const txHash = await onchain.submitTruthOnchain(0, truthAnswer.trim());
@@ -202,20 +206,24 @@ export function useGame(incomingChallengeId?: string | null) {
         }
     };
 
-    const finalizeDareSession = async (txHash?: string) => {
-        if (!currentChallenge || !activeWallet) return;
+    const finalizeDareSession = async (txHash?: string): Promise<boolean> => {
+        if (!currentChallenge || !activeWallet) return false;
 
         const userAddress = activeWallet;
 
-        await ensureProfileExists(
+        const profileReady = await ensureProfileExists(
             userAddress,
             address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
             undefined,
             undefined
         );
+        if (!profileReady) {
+            toast.error("Failed to register profile. Please try again.");
+            return false;
+        }
 
         if (mode === "SOLO") {
-            await createSoloSession({
+            const session = await createSoloSession({
                 contentId: currentChallenge.id,
                 category: currentChallenge.category,
                 difficulty: currentChallenge.difficulty,
@@ -224,7 +232,7 @@ export function useGame(incomingChallengeId?: string | null) {
                 xpChallenger: XP_TARGET,
                 proofTxHash: txHash,
             });
-            return;
+            return !!session;
         }
 
         if (isIncomingMode && incomingChallenge?.session_type === "dare_chain") {
@@ -242,7 +250,7 @@ export function useGame(incomingChallengeId?: string | null) {
                 proofTxHash: txHash,
             });
             if (child) setPendingDareChain(child);
-            return;
+            return !!child;
         }
 
         const root = await createDareChainEntry({
@@ -257,6 +265,7 @@ export function useGame(incomingChallengeId?: string | null) {
             proofTxHash: txHash,
         });
         if (root) setPendingDareChain(root);
+        return !!root;
     };
 
     const handleDareAction = async () => {
@@ -276,7 +285,11 @@ export function useGame(incomingChallengeId?: string | null) {
                     if (!txHashCast) {
                         console.warn("Onchain tx failed for cast dare — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashCast ?? undefined);
+                    const saved = await finalizeDareSession(txHashCast ?? undefined);
+                    if (!saved) {
+                        toast.error("Failed to save challenge result.");
+                        return;
+                    }
                     setIsSuccess(true);
                     // Phase 3 TODO: Replace with Share Drawer
                     setPendingShareText(
@@ -298,14 +311,22 @@ export function useGame(incomingChallengeId?: string | null) {
                 try {
                     const txHashMint = await onchain.submitMintCowardOnchain();
                     if (txHashMint === "ALREADY_MINTED") {
-                        await finalizeDareSession();
+                        const saved = await finalizeDareSession();
+                        if (!saved) {
+                            toast.error("Failed to save challenge result.");
+                            return;
+                        }
                         setIsSuccess(true);
                         break;
                     }
                     if (!txHashMint) {
                         console.warn("Mint tx failed — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashMint ?? undefined);
+                    const saved = await finalizeDareSession(txHashMint ?? undefined);
+                    if (!saved) {
+                        toast.error("Failed to save challenge result.");
+                        return;
+                    }
                     setIsSuccess(true);
                     // Phase 3 TODO: Replace with Share Drawer
                     setPendingShareText(
@@ -329,7 +350,11 @@ export function useGame(incomingChallengeId?: string | null) {
                     if (!txHashTransfer) {
                         console.warn("Transfer tx failed — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashTransfer ?? undefined);
+                    const saved = await finalizeDareSession(txHashTransfer ?? undefined);
+                    if (!saved) {
+                        toast.error("Failed to save challenge result.");
+                        return;
+                    }
                     setIsSuccess(true);
                     // Phase 3 TODO: Replace with Share Drawer
                     setPendingShareText(
@@ -358,7 +383,11 @@ export function useGame(incomingChallengeId?: string | null) {
                     if (!txHashNone) {
                         console.warn("Onchain tx failed for none dare — proceeding without proof.");
                     }
-                    await finalizeDareSession(txHashNone ?? undefined);
+                    const saved = await finalizeDareSession(txHashNone ?? undefined);
+                    if (!saved) {
+                        toast.error("Failed to save challenge result.");
+                        return;
+                    }
                     setIsSuccess(true);
                 } catch (err) {
                     console.error("Dare none failed:", err);
@@ -388,7 +417,11 @@ export function useGame(incomingChallengeId?: string | null) {
                 console.warn("Onchain tx failed for verify dare — proceeding without proof.");
             }
 
-            await finalizeDareSession(txHash ?? undefined);
+            const saved = await finalizeDareSession(txHash ?? undefined);
+            if (!saved) {
+                toast.error("Failed to save challenge result.");
+                return;
+            }
             setIsSuccess(true);
             // Phase 3 TODO: Replace with Share Drawer
             setPendingShareText(
