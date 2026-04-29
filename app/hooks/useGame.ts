@@ -38,6 +38,7 @@ import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET, BASESCAN_TX
 export function useGame(incomingChallengeId?: string | null) {
     const { authData, isAuthLoading, isSigningIn, isConnected, address, signIn } = useAuth();
     const onchain = useOnchainSubmit();
+    const activeWallet = authData?.user?.address ?? address;
 
     // --- GAME ---
     const [mode, setMode] = useState<ChallengeMode>("SOLO");
@@ -71,14 +72,14 @@ export function useGame(incomingChallengeId?: string | null) {
     }, [isLoadingGame]);
 
     useEffect(() => {
-        if (!incomingChallengeId || !authData?.success) return;
+        if (!incomingChallengeId || !activeWallet) return;
         void loadIncomingChallenge(incomingChallengeId);
-    }, [incomingChallengeId, authData?.success]);
+    }, [incomingChallengeId, activeWallet]);
 
     // --- HANDLERS ---
 
     const handleStartGame = async () => {
-        if (!authData?.success) {
+        if (!activeWallet || !isConnected) {
             toast("Connect your wallet to play!", { icon: "👛" });
             return;
         }
@@ -114,10 +115,9 @@ export function useGame(incomingChallengeId?: string | null) {
             toast.error("Bro, don't leave it blank! Scared? 🐔");
             return;
         }
-        if (!currentChallenge) return;
-        if (!authData?.user?.address) return;
+        if (!currentChallenge || !activeWallet) return;
 
-        const userAddress = authData.user.address;
+        const userAddress = activeWallet;
 
         setIsVerifying(true);
         try {
@@ -203,9 +203,9 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const finalizeDareSession = async (txHash?: string) => {
-        if (!currentChallenge || !authData?.user?.address) return;
+        if (!currentChallenge || !activeWallet) return;
 
-        const userAddress = authData.user.address;
+        const userAddress = activeWallet;
 
         await ensureProfileExists(
             userAddress,
@@ -260,7 +260,7 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleDareAction = async () => {
-        if (!currentChallenge || !authData?.user?.address) return;
+        if (!currentChallenge || !activeWallet) return;
         const req = currentChallenge.requirement;
 
         switch (req) {
@@ -376,7 +376,7 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleVerifyDare = async () => {
-        if (!currentChallenge || !authData?.user?.address) return;
+        if (!currentChallenge || !activeWallet) return;
 
         setIsVerifying(true);
         try {

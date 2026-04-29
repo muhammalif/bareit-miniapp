@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useAuth } from "@/app/hooks/useAuth";
+import { useAccount } from "wagmi";
 import { fetchUserProfile, fetchLeaderboard } from "@/app/lib/queries";
 import type { UserProfile, LeaderboardEntry } from "@/app/lib/types";
 
@@ -15,7 +15,7 @@ import type { UserProfile, LeaderboardEntry } from "@/app/lib/types";
  * - fetchLeaderboard now returns wallet_address as primary identity
  */
 export function useProfile() {
-    const { address, isConnected } = useAuth();
+    const { address, isConnected } = useAccount();
 
     const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
     const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);

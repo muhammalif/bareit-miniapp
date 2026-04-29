@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { fetchUserChallengeHistory, type ChallengeHistoryEntry } from "@/app/lib/queries";
-import { useAuth } from "@/app/hooks/useAuth";
+import { useAccount } from "wagmi";
 
 // ── helpers ──────────────────────────────────────────────────────────
 const STATUS_MAP: Record<string, { emoji: string; label: string; className: string }> = {
@@ -43,7 +43,7 @@ interface Props {
 }
 
 export function ChallengeHistoryScreen({ onBack }: Props) {
-    const { address } = useAuth();
+    const { address } = useAccount();
     const [history, setHistory] = useState<ChallengeHistoryEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [filter, setFilter] = useState<"ALL" | "SOLO" | "SOCIAL">("ALL");

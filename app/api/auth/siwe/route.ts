@@ -124,11 +124,15 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Set session cookie
+    const isProd = process.env.NODE_ENV === "production";
+
+    // Set session cookie.
+    // In production mini-app embeds (iframe/webview), SameSite=None is needed
+    // so the session cookie is sent back to /api/auth checks.
     response.cookies.set("bareit-session", sessionToken, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
+      secure: isProd,
+      sameSite: isProd ? "none" : "lax",
       maxAge: 60 * 60 * 24, // 24 hours
       path: "/",
     });

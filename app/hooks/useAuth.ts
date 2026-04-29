@@ -50,7 +50,7 @@ export function useAuth() {
    */
   const checkSession = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth");
+      const res = await fetch("/api/auth", { credentials: "include" });
       const data: AuthResponse = await res.json();
       
       if (data.success && data.user) {
@@ -91,7 +91,7 @@ export function useAuth() {
       }
 
       // 1. Get nonce from server
-      const nonceRes = await fetch("/api/auth/siwe");
+      const nonceRes = await fetch("/api/auth/siwe", { credentials: "include" });
       const { nonce } = await nonceRes.json();
 
       if (!nonce) {
@@ -116,6 +116,7 @@ export function useAuth() {
       // 4. Verify on server
       const verifyRes = await fetch("/api/auth/siwe", {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           address: walletAddress,
