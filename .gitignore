@@ -66,3 +66,8 @@ skills-lock.json
 # 🗃️ Local Databases
 *.sql
 *.sqlite
+
+# ✅ Keep versioned SQL migrations in repo
+!supabase/migrations/*.sql
+# ✅ Keep versioned SQL verification/checklist scripts in repo
+!supabase/verify/*.sql
