@@ -1,5 +1,6 @@
 
 import Image from "next/image";
+import { Flame, Trophy, Dices, Crown, Medal } from "lucide-react";
 import type { ProfileState } from "@/app/hooks/useProfile";
 import { AnimatedNumber } from "@/app/components/AnimatedNumber";
 
@@ -42,7 +43,7 @@ export function ProfileScreen({ profile }: Props) {
                                 priority
                             />
                         ) : (
-                            <span className="text-[3rem]">🎭</span>
+                            <Dices className="w-16 h-16 text-white/50" />
                         )}
                     </div>
 
@@ -72,8 +73,9 @@ export function ProfileScreen({ profile }: Props) {
                         </div>
                         <div className="profile-stat-divider" />
                         <div className="profile-stat-cell">
-                            <span className="profile-stat-medium">
-                                <span className={(userProfile?.streak_count ?? 0) > 0 ? "icon-flame-glow" : ""}>🔥</span> {userProfile?.streak_count ?? 0}
+                            <span className="profile-stat-medium flex items-center justify-center gap-1">
+                                <Flame className={(userProfile?.streak_count ?? 0) > 0 ? "w-4 h-4 icon-flame-glow text-orange-500" : "w-4 h-4 text-ref-text/40"} />
+                                {userProfile?.streak_count ?? 0}
                             </span>
                             <span className="profile-stat-label">Streak</span>
                         </div>
@@ -84,7 +86,7 @@ export function ProfileScreen({ profile }: Props) {
             {/* ===== BOTTOM CARD — LEADERBOARD ===== */}
             <div className="profile-bottom-card slide-up-2">
                 <h3 className="text-ref-text font-bold text-[1.1rem] mb-4 flex items-center gap-2">
-                    <span>🏆</span> Leaderboard
+                    <Trophy className="w-5 h-5 text-yellow-500" /> Leaderboard
                 </h3>
 
                 <div className="flex flex-col gap-2">
@@ -94,7 +96,7 @@ export function ProfileScreen({ profile }: Props) {
                         ))
                     ) : leaderboard.length === 0 ? (
                         <div className="leaderboard-empty">
-                            <span className="text-[2.5rem] mb-3 block">🏜️</span>
+                            <Dices className="w-10 h-10 mx-auto mb-3 text-ref-text/30" />
                             <p className="text-ref-text/50 text-[0.875rem]">No players yet. Be the first degen!</p>
                         </div>
                     ) : (
@@ -105,11 +107,12 @@ export function ProfileScreen({ profile }: Props) {
                             const rowKey = entry.wallet_address
                                 ? `wallet-${entry.wallet_address.toLowerCase()}`
                                 : `legacy-${entry.fid ?? "unknown"}-${entry.rank}`;
-                            const rankEmoji = entry.rank === 1 ? '👑' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : null;
+                            const RankIcon = entry.rank === 1 ? Crown : entry.rank <= 3 ? Medal : null;
+                            const rankColor = entry.rank === 1 ? 'text-yellow-500' : entry.rank === 2 ? 'text-gray-400' : entry.rank === 3 ? 'text-amber-600' : '';
                             return (
                                 <div key={rowKey} className={`leaderboard-row ${isCurrentUser ? 'leaderboard-you' : ''}`}>
                                     <div className="lb-rank">
-                                        {rankEmoji ? <span className="text-[1.1rem]">{rankEmoji}</span> : <span>#{entry.rank}</span>}
+                                        {RankIcon ? <RankIcon className={`w-5 h-5 ${rankColor}`} /> : <span>#{entry.rank}</span>}
                                     </div>
                                     <div className="lb-user">
                                         <span className="lb-username">@{entry.username}</span>

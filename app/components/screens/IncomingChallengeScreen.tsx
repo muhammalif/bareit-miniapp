@@ -1,3 +1,4 @@
+import { Target, Link2 } from "lucide-react";
 import type { GameState } from "@/app/hooks/useGame";
 
 interface Props {
@@ -28,12 +29,14 @@ export function IncomingChallengeScreen({ game }: Props) {
             <div className="challenge-card z-10 w-full max-w-[380px]">
                 <div className="mb-6 text-center">
                     {isTruth ? (
-                        <h2 className="text-[1.2rem] font-bold">
-                            🎯 @{incomingChallenge.challenger_username || "someone"} challenged you!
+                        <h2 className="text-[1.2rem] font-bold flex items-center justify-center gap-2">
+                            <Target className="w-5 h-5 text-orange-500" />
+                            @{incomingChallenge.challenger_username || "someone"} challenged you!
                         </h2>
                     ) : (
-                        <h2 className="text-[1.2rem] font-bold">
-                            🔗 @{incomingChallenge.challenger_username || "someone"} passed the chain! (Chain #{incomingChallenge.chain_depth + 1})
+                        <h2 className="text-[1.2rem] font-bold flex items-center justify-center gap-2">
+                            <Link2 className="w-5 h-5 text-purple-500" />
+                            @{incomingChallenge.challenger_username || "someone"} passed the chain! (Chain #{incomingChallenge.chain_depth + 1})
                         </h2>
                     )}
                 </div>

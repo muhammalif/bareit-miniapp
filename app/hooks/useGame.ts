@@ -23,16 +23,7 @@ import { ChallengeSession } from "@/app/lib/types";
 import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET, BASESCAN_TX_URL } from "@/app/lib/constants";
 
 /**
- * useGame — Core game logic hook
- *
- * Phase 2 Migration:
- * - Removed legacy mini-app SDK auth and action helpers
- * - Replaced with wallet-based auth and standard browser actions
- * - Added: useAuth() hook for SIWE-based authentication
- *
- * Phase 4 TODO:
- * - All `authData.user.fid` references need to migrate to `authData.user.address`
- * - DB queries using `fid` need to be updated to use `address`
+ * useGame — Core game logic hook for SOLO/SOCIAL gameplay flow.
  */
 
 export function useGame(incomingChallengeId?: string | null) {
@@ -59,7 +50,7 @@ export function useGame(incomingChallengeId?: string | null) {
     const [pendingTruthChallenge, setPendingTruthChallenge] = useState<ChallengeSession | null>(null);
     const [pendingDareChain, setPendingDareChain] = useState<ChallengeSession | null>(null);
 
-    // --- Share state (Phase 3: will be replaced by Share Drawer) ---
+    // --- Share state consumed by ShareDrawer ---
     const [pendingShareText, setPendingShareText] = useState<string | null>(null);
 
     // --- EFFECT: Loading message cycle ---
@@ -80,7 +71,7 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleStartGame = async () => {
         if (!activeWallet || !isConnected) {
-            toast("Connect your wallet to play!", { icon: "👛" });
+            toast("Connect your wallet to play!");
             return;
         }
 
@@ -112,7 +103,7 @@ export function useGame(incomingChallengeId?: string | null) {
 
     const handleTruthSubmit = async () => {
         if (!truthAnswer.trim()) {
-            toast.error("Bro, don't leave it blank! Scared? 🐔");
+            toast.error("Bro, don't leave it blank! Scared?");
             return;
         }
         if (!currentChallenge || !activeWallet) return;
@@ -150,11 +141,11 @@ export function useGame(incomingChallengeId?: string | null) {
                     return;
                 }
                 setIsSuccess(true);
-                // Phase 3 TODO: Replace with Share Drawer
+                // Prepare share text for showdown result
                 setPendingShareText(
                     txHash
-                        ? `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
-                        : `⚔️ Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`
+                        ? `Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
+                        : `Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`
                 );
                 return;
             }
@@ -193,11 +184,11 @@ export function useGame(incomingChallengeId?: string | null) {
             });
 
             setIsSuccess(true);
-            // Phase 3 TODO: Replace with Share Drawer
+            // Prepare share text for solo truth result
             setPendingShareText(
                 txHash
-                    ? `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`
-                    : `Spilling the TRUTH on BareIt 🎭\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`
+                    ? `Spilling the TRUTH on BareIt\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`
+                    : `Spilling the TRUTH on BareIt\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`
             );
         } catch (error) {
             console.error("Truth submit failed", error);
@@ -291,11 +282,11 @@ export function useGame(incomingChallengeId?: string | null) {
                         return;
                     }
                     setIsSuccess(true);
-                    // Phase 3 TODO: Replace with Share Drawer
+                    // Prepare share text for dare cast result
                     setPendingShareText(
                         txHashCast
-                            ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashCast}`
-                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
+                            ? `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\nProof: ${BASESCAN_TX_URL}${txHashCast}`
+                            : `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
                     );
                 } catch (err) {
                     console.error("Dare cast failed:", err);
@@ -328,11 +319,11 @@ export function useGame(incomingChallengeId?: string | null) {
                         return;
                     }
                     setIsSuccess(true);
-                    // Phase 3 TODO: Replace with Share Drawer
+                    // Prepare share text for coward mint result
                     setPendingShareText(
                         txHashMint
-                            ? `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`
-                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth. 🐔\n\nDare to play? ${DEEP_LINK_BASE}`
+                            ? `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth.\n\nProof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`
+                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth.\n\nDare to play? ${DEEP_LINK_BASE}`
                     );
                 } catch (err) {
                     console.error("Dare mint failed:", err);
@@ -356,11 +347,11 @@ export function useGame(incomingChallengeId?: string | null) {
                         return;
                     }
                     setIsSuccess(true);
-                    // Phase 3 TODO: Replace with Share Drawer
+                    // Prepare share text for dare transfer result
                     setPendingShareText(
                         txHashTransfer
-                            ? `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHashTransfer}`
-                            : `Doing a DARE on BareIt ⚡\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
+                            ? `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\nProof: ${BASESCAN_TX_URL}${txHashTransfer}`
+                            : `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
                     );
                 } catch (err) {
                     console.error("Dare transfer failed:", err);
@@ -399,7 +390,7 @@ export function useGame(incomingChallengeId?: string | null) {
             }
 
             default:
-                toast("Get your wallet ready! Onchain action coming soon.", { icon: "👛" });
+                toast("Get your wallet ready! Onchain action coming soon.");
                 break;
         }
     };
@@ -423,11 +414,11 @@ export function useGame(incomingChallengeId?: string | null) {
                 return;
             }
             setIsSuccess(true);
-            // Phase 3 TODO: Replace with Share Drawer
+            // Prepare share text for verified dare result
             setPendingShareText(
                 txHash
-                    ? `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\n🔗 Proof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base 🛡️`
-                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}" ⚡\n\nVerified on Base 🛡️`
+                    ? `Just cleared an insane DARE on BareIt: "${currentChallenge.content}"\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base`
+                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}"\n\nVerified on Base`
             );
         } catch (error) {
             console.error("Dare verify failed", error);
@@ -439,15 +430,15 @@ export function useGame(incomingChallengeId?: string | null) {
     const handleChallengeFriend = async () => {
         if (!pendingTruthChallenge) return;
         const link = `${DEEP_LINK_BASE}?challenge=${pendingTruthChallenge.id}`;
-        // Phase 3 TODO: Replace with Share Drawer (Viral Invite mode)
-        setPendingShareText(`🎯 I answered this truth. Can you handle the same one?\n\n${link}`);
+        // Prepare invite copy with deep-link for truth showdown
+        setPendingShareText(`I answered this truth. Can you handle the same one?\n\n${link}`);
     };
 
     const handlePassTheChain = async () => {
         if (!pendingDareChain) return;
         const link = `${DEEP_LINK_BASE}?challenge=${pendingDareChain.id}`;
-        // Phase 3 TODO: Replace with Share Drawer (Viral Invite mode)
-        setPendingShareText(`🔗 You're next in my dare chain. Keep it going!\n\n${link}`);
+        // Prepare invite copy with deep-link for dare chain
+        setPendingShareText(`You're next in my dare chain. Keep it going!\n\n${link}`);
     };
 
     const handleClose = () => {
@@ -543,7 +534,7 @@ export function useGame(incomingChallengeId?: string | null) {
         isIncomingMode,
         pendingTruthChallenge,
         pendingDareChain,
-        // Share state (Phase 3: will be consumed by Share Drawer)
+        // Share state
         pendingShareText,
         setPendingShareText,
         // Onchain state

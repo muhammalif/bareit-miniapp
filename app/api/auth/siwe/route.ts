@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createPublicClient, http } from "viem";
 import { base, baseSepolia } from "viem/chains";
+import {
+  siweNonceLimiter,
+  siweVerifyIpLimiter,
+  siweVerifyWalletLimiter,
+} from "@/app/lib/rate-limit";
 
 /**
  * SIWE (Sign-In with Ethereum) Auth Endpoints
@@ -33,6 +38,42 @@ function cleanExpiredNonces() {
   }
 }
 
+function getClientIp(request: NextRequest): string {
+  const forwardedFor = request.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    const firstHop = forwardedFor.split(",")[0]?.trim();
+    if (firstHop) return firstHop;
+  }
+
+  const realIp = request.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
+
+  return "unknown";
+}
+
+function getRetryAfterSec(resetAtMs?: number): number {
+  if (!resetAtMs || Number.isNaN(resetAtMs)) return 60;
+  return Math.max(1, Math.ceil((resetAtMs - Date.now()) / 1000));
+}
+
+function rateLimitResponse(scope: string, retryAfterSec: number) {
+  return NextResponse.json(
+    {
+      success: false,
+      message: "Too many requests. Please try again later.",
+      error: "RATE_LIMITED",
+      scope,
+      retryAfterSec,
+    },
+    {
+      status: 429,
+      headers: {
+        "Retry-After": String(retryAfterSec),
+      },
+    }
+  );
+}
+
 function generateNonce(): string {
   const array = new Uint8Array(16);
   crypto.getRandomValues(array);
@@ -43,13 +84,29 @@ function generateNonce(): string {
  * GET /api/auth/siwe
  * Returns a fresh nonce for the client to include in the SIWE message.
  */
-export async function GET() {
-  cleanExpiredNonces();
+export async function GET(request: NextRequest) {
+  try {
+    cleanExpiredNonces();
 
-  const nonce = generateNonce();
-  nonceStore.set(nonce, { createdAt: Date.now() });
+    const ip = getClientIp(request);
+    const { success, reset } = await siweNonceLimiter.limit(ip);
+    if (!success) {
+      const retryAfterSec = getRetryAfterSec(reset);
+      console.warn("[siwe-rate-limit] nonce_limit_exceeded", { ip, retryAfterSec });
+      return rateLimitResponse("nonce_ip", retryAfterSec);
+    }
 
-  return NextResponse.json({ nonce });
+    const nonce = generateNonce();
+    nonceStore.set(nonce, { createdAt: Date.now() });
+
+    return NextResponse.json({ nonce });
+  } catch (error) {
+    console.error("SIWE nonce generation error:", error);
+    return NextResponse.json(
+      { success: false, message: "Failed to generate nonce" },
+      { status: 500 }
+    );
+  }
 }
 
 /**
@@ -59,6 +116,14 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
+    const ip = getClientIp(request);
+    const ipLimit = await siweVerifyIpLimiter.limit(ip);
+    if (!ipLimit.success) {
+      const retryAfterSec = getRetryAfterSec(ipLimit.reset);
+      console.warn("[siwe-rate-limit] verify_ip_limit_exceeded", { ip, retryAfterSec });
+      return rateLimitResponse("verify_ip", retryAfterSec);
+    }
+
     const { address, message, signature } = await request.json();
 
     if (!address || !message || !signature) {
@@ -66,6 +131,18 @@ export async function POST(request: NextRequest) {
         { success: false, message: "Missing address, message, or signature" },
         { status: 400 }
       );
+    }
+
+    const normalizedAddress = String(address).toLowerCase();
+    const walletLimit = await siweVerifyWalletLimiter.limit(normalizedAddress);
+    if (!walletLimit.success) {
+      const retryAfterSec = getRetryAfterSec(walletLimit.reset);
+      console.warn("[siwe-rate-limit] verify_wallet_limit_exceeded", {
+        ip,
+        address: normalizedAddress,
+        retryAfterSec,
+      });
+      return rateLimitResponse("verify_wallet", retryAfterSec);
     }
 
     // Extract nonce from message and validate
@@ -94,7 +171,7 @@ export async function POST(request: NextRequest) {
 
     // Verify signature using viem
     const isValid = await publicClient.verifyMessage({
-      address: address as `0x${string}`,
+      address: normalizedAddress as `0x${string}`,
       message,
       signature: signature as `0x${string}`,
     });
@@ -109,7 +186,7 @@ export async function POST(request: NextRequest) {
     // Create a simple session token
     const sessionToken = Buffer.from(
       JSON.stringify({
-        address,
+        address: normalizedAddress,
         issuedAt: Math.floor(Date.now() / 1000),
         expiresAt: Math.floor(Date.now() / 1000) + 60 * 60 * 24, // 24 hours
       })
@@ -118,7 +195,7 @@ export async function POST(request: NextRequest) {
     const response = NextResponse.json({
       success: true,
       user: {
-        address: address as string,
+        address: normalizedAddress,
         issuedAt: Math.floor(Date.now() / 1000),
         expiresAt: Math.floor(Date.now() / 1000) + 60 * 60 * 24,
       },

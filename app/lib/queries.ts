@@ -54,84 +54,36 @@ export async function ensureProfileExists(
     pfpUrl?: string
 ): Promise<boolean> {
     const normalizedWallet = walletAddress.toLowerCase();
-    const profilePayload = {
-        wallet_address: normalizedWallet,
-        username,
-        display_name: displayName || null,
-        pfp_url: pfpUrl || null,
-    };
 
-    // Preferred path: DB RPC with SECURITY DEFINER (bypasses RLS for first-time users).
-    // Keep both arg styles for compatibility with existing DB function versions.
-    const rpcPayloads: Record<string, unknown>[] = [
-        {
-            p_wallet_address: normalizedWallet,
-            p_username: username,
-            p_display_name: displayName || null,
-            p_pfp_url: pfpUrl || null,
-        },
-        profilePayload,
-    ];
+    // Primary path: DB RPC with SECURITY DEFINER (bypasses RLS for first-time users).
+    // New function signature: (p_wallet_address, p_username, p_display_name, p_pfp_url, p_fid)
+    const { error } = await supabase.rpc('ensure_user_profile', {
+        p_wallet_address: normalizedWallet,
+        p_username: username,
+        p_display_name: displayName || null,
+        p_pfp_url: pfpUrl || null,
+    });
 
-    for (const rpcArgs of rpcPayloads) {
-        const { error } = await supabase.rpc('ensure_user_profile', rpcArgs);
-        if (!error) return true;
-    }
+    if (!error) return true;
 
-    // Fallback path for environments without RPC:
-    // 1) normal upsert (requires unique constraint/index on profiles.wallet_address)
+    console.error("ensure_user_profile RPC failed:", error.message, error.code);
+
+    // Fallback: direct upsert (works if RLS allows it after policy fix)
     const { error: upsertError } = await supabase
         .from('profiles')
-        .upsert(profilePayload, {
+        .upsert({
+            wallet_address: normalizedWallet,
+            username,
+            display_name: displayName || null,
+            pfp_url: pfpUrl || null,
+        }, {
             onConflict: 'wallet_address',
             ignoreDuplicates: false,
         });
 
     if (!upsertError) return true;
 
-    // 2) final fallback for schema missing ON CONFLICT arbiter
-    if (upsertError.code === '42P10') {
-        const { data: existing, error: existingError } = await supabase
-            .from('profiles')
-            .select('wallet_address')
-            .eq('wallet_address', normalizedWallet)
-            .maybeSingle();
-
-        if (existingError) {
-            console.error("Failed to ensure profile exists:", existingError);
-            return false;
-        }
-
-        if (existing) {
-            const { error: updateError } = await supabase
-                .from('profiles')
-                .update({
-                    username,
-                    display_name: displayName || null,
-                    pfp_url: pfpUrl || null,
-                })
-                .eq('wallet_address', normalizedWallet);
-
-            if (updateError) {
-                console.error("Failed to ensure profile exists:", updateError);
-                return false;
-            }
-            return true;
-        }
-
-        const { error: insertError } = await supabase
-            .from('profiles')
-            .insert(profilePayload);
-
-        if (insertError) {
-            console.error("Failed to ensure profile exists:", insertError);
-            return false;
-        }
-
-        return true;
-    }
-
-    console.error("Failed to ensure profile exists:", upsertError);
+    console.error("Profile upsert fallback failed:", upsertError.message);
     return false;
 }
 

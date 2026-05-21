@@ -44,7 +44,7 @@ next-env.d.ts
 
 # AI tool directories (developer environment, not source code)
 # Re-install skills anytime: npx skills add pbakaus/impeccable
-# .agent/
+.agent/
 .agents/
 .claude/
 skills-lock.json
@@ -71,3 +71,6 @@ skills-lock.json
 !supabase/migrations/*.sql
 # ✅ Keep versioned SQL verification/checklist scripts in repo
 !supabase/verify/*.sql
+
+# 📝 Developer docs (local only)
+# /docs/

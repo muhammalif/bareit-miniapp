@@ -8,7 +8,9 @@
     "deploy:sepolia": "hardhat ignition deploy ./ignition/modules/BareItChallenge.ts --network base_sepolia",
     "deploy:base": "hardhat ignition deploy ./ignition/modules/BareItChallenge.ts --network base",
     "deploy:script:sepolia": "hardhat run scripts/deploy.ts --network base_sepolia",
-    "deploy:script:base": "hardhat run scripts/deploy.ts --network base"
+    "deploy:script:base": "hardhat run scripts/deploy.ts --network base",
+    "deploy:coward:base": "hardhat run scripts/deploy-coward.ts --network base",
+    "deploy:coward:sepolia": "hardhat run scripts/deploy-coward.ts --network base_sepolia"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

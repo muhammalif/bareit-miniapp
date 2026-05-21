@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSocialShare } from "@/app/hooks/useSocialShare";
 
@@ -118,10 +119,8 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
                     }}
                     className="w-full flex items-center justify-center gap-2 bg-[#8A63D2] hover:bg-[#7952c1] text-white font-semibold py-3.5 px-4 rounded-xl transition-colors"
                   >
-                    <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                      <path d="M23.2 5.4c-.8-.2-1.7-.1-2.4.2L12 9.4 3.2 5.6c-.7-.3-1.6-.4-2.4-.2-.8.2-1.4.8-1.7 1.6L2.3 14c-.6 2.1.8 4.2 2.9 4.8l2 .6-1 3.5c-.3 1 .3 2.1 1.3 2.4l.6.2c1 .3 2.1-.3 2.4-1.3l1-3.5 8.9 2.7 1.2 4.1c.3 1 1.4 1.6 2.4 1.3l.6-.2c1-.3 1.6-1.4 1.3-2.4l-1.2-4.1 2-.6c2.1-.6 3.4-2.8 2.8-4.9l-3.2-11c-.3-.8-1-1.4-1.8-1.6z" />
-                    </svg>
-                    {canNativeShare ? "Warp" : "Share to Warpcast"}
+                    <Image src="/farcaster-logo.png" alt="Farcaster" width={20} height={20} className="w-5 h-5" />
+                    {canNativeShare ? "Farcaster" : "Share to Farcaster"}
                   </button>
                 </div>
 

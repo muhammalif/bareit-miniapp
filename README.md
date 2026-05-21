@@ -1,160 +1,110 @@
-# Waitlist Mini App Quickstart
+# BareIt Mini App
 
-This is a demo Mini App application built using OnchainKit and the Farcaster SDK. Build a waitlist sign-up mini app for your company that can be published to the Base app and Farcaster. 
+BareIt adalah game Truth or Dare onchain berbasis Base, dibangun dengan Next.js, Wagmi/Viem, dan Supabase.
 
-> [!IMPORTANT]  
-> Before interacting with this demo, please review our [disclaimer](#disclaimer) — there are **no official tokens or apps** associated with Cubey, Base, or Coinbase.
+## Tech Stack
+
+- Next.js 15 (App Router) + React 19 + TypeScript
+- Wagmi + Viem untuk wallet + onchain submit
+- Supabase untuk profile, challenge session, history, dan leaderboard
+- Framer Motion + TailwindCSS + React Hot Toast untuk UI/UX
+
+## Core Features
+
+- SOLO mode (self-roast)
+- SOCIAL mode (truth showdown + dare chain)
+- Incoming challenge via deep link (`?challenge=<id>`)
+- SIWE-based auth session (`/api/auth`, `/api/auth/siwe`)
+- Onchain proof submit:
+  - `submitTruth`
+  - `submitDare`
+  - `BareItCoward.mint`
+- Challenge history + proof link
+- Share drawer (native share, X, Warpcast, copy)
+
+## Project Structure
+
+```
+bareit-miniapp/
+  app/
+    api/auth/...
+    components/
+    hooks/
+    lib/
+  docs/
+  smart-contracts/
+  supabase/
+```
 
 ## Prerequisites
 
-Before getting started, make sure you have:
+- Node.js 20+
+- npm 10+
+- Supabase project (URL + anon key)
+- Wallet browser extension atau Base wallet connector
 
-* Base app account
-* A [Farcaster](https://farcaster.xyz/) account
-* [Vercel](https://vercel.com/) account for hosting the application
-* [Coinbase Developer Platform](https://portal.cdp.coinbase.com/) Client API Key
+## Environment Variables
 
-## Getting Started
-
-### 1. Clone this repository 
+Buat file `.env.local` di root project:
 
 ```bash
-git clone https://github.com/base/demos.git
+NEXT_PUBLIC_SUPABASE_URL=...
+NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+NEXT_PUBLIC_CHAIN_ENV=mainnet
+NEXT_PUBLIC_URL=http://localhost:3000
+NEXT_PUBLIC_BUILDER_CODES=
+
+# Optional - SIWE auth rate limit tuning (defaults provided in code)
+SIWE_RATE_LIMIT_WINDOW_MS=300000
+SIWE_RATE_LIMIT_NONCE_PER_IP=30
+SIWE_RATE_LIMIT_VERIFY_PER_IP=20
+SIWE_RATE_LIMIT_VERIFY_PER_WALLET=10
 ```
 
-### 2. Install dependencies:
+Catatan:
+
+- `NEXT_PUBLIC_CHAIN_ENV` mendukung `mainnet` atau `testnet`.
+- Contract address frontend disimpan di `app/lib/constants.ts`.
+
+## Run Locally
 
 ```bash
-cd demos/minikit/waitlist-mini-app-qs
 npm install
-```
-
-### 3. Configure environment variables
-
-Create a `.env.local` file and add your environment variables:
-
-```bash
-NEXT_PUBLIC_PROJECT_NAME="Your App Name"
-NEXT_PUBLIC_ONCHAINKIT_API_KEY=<Replace-WITH-YOUR-CDP-API-KEY>
-NEXT_PUBLIC_URL=
-```
-
-### 4. Run locally:
-
-```bash
 npm run dev
 ```
 
-## Customization
+App berjalan di `http://localhost:3000`.
 
-### Update Manifest Configuration
+## Smart Contract Workspace
 
-The `minikit.config.ts` file configures your manifest located at `app/.well-known/farcaster.json`.
+Folder `smart-contracts/` berisi Hardhat project untuk:
 
-**Skip the `accountAssociation` object for now.**
+- `BareItChallenge.sol`
+- `BareItCoward.sol`
 
-To personalize your app, change the `name`, `subtitle`, and `description` fields and add images to your `/public` folder. Then update their URLs in the file.
-
-## Deployment
-
-### 1. Deploy to Vercel
+Command umum:
 
 ```bash
-vercel --prod
+cd smart-contracts
+npm install
+npm run compile
+npm run test
 ```
 
-You should have a URL deployed to a domain similar to: `https://your-vercel-project-name.vercel.app/`
+Deploy command tersedia di `smart-contracts/package.json` untuk network `base_sepolia` dan `base`.
 
-### 2. Update environment variables
+## Supabase Notes
 
-Add your production URL to your local `.env` file:
+Dokumentasi schema contract dan seed guidance ada di:
 
-```bash
-NEXT_PUBLIC_PROJECT_NAME="Your App Name"
-NEXT_PUBLIC_ONCHAINKIT_API_KEY=<Replace-WITH-YOUR-CDP-API-KEY>
-NEXT_PUBLIC_URL=https://your-vercel-project-name.vercel.app/
-```
+- `supabase/README.md`
+- `supabase/migrations/*`
+- `supabase/verify/*`
 
-### 3. Upload environment variables to Vercel
+## Operational Notes
 
-Add environment variables to your production environment:
-
-```bash
-vercel env add NEXT_PUBLIC_PROJECT_NAME production
-vercel env add NEXT_PUBLIC_ONCHAINKIT_API_KEY production
-vercel env add NEXT_PUBLIC_URL production
-```
-
-## Account Association
-
-### 1. Sign Your Manifest
-
-1. Navigate to [Farcaster Manifest tool](https://farcaster.xyz/~/developers/mini-apps/manifest)
-2. Paste your domain in the form field (ex: your-vercel-project-name.vercel.app)
-3. Click the `Generate account association` button and follow the on-screen instructions for signing with your Farcaster wallet
-4. Copy the `accountAssociation` object
-
-### 2. Update Configuration
-
-Update your `minikit.config.ts` file to include the `accountAssociation` object:
-
-```ts
-export const minikitConfig = {
-    accountAssociation: {
-        "header": "your-header-here",
-        "payload": "your-payload-here",
-        "signature": "your-signature-here"
-    },
-    frame: {
-        // ... rest of your frame configuration
-    },
-}
-```
-
-### 3. Deploy Updates
-
-```bash
-vercel --prod
-```
-
-## Testing and Publishing
-
-### 1. Preview Your App
-
-Go to [base.dev/preview](https://base.dev/preview) to validate your app:
-
-1. Add your app URL to view the embeds and click the launch button to verify the app launches as expected
-2. Use the "Account association" tab to verify the association credentials were created correctly
-3. Use the "Metadata" tab to see the metadata added from the manifest and identify any missing fields
-
-### 2. Publish to Base App
-
-To publish your app, create a post in the Base app with your app's URL.
-
-## Learn More
-
-For detailed step-by-step instructions, see the [Create a Mini App tutorial](https://docs.base.org/docs/mini-apps/quickstart/create-new-miniapp/) in the Base documentation.
-
-
----
-
-## Disclaimer  
-
-This project is a **demo application** created by the **Base / Coinbase Developer Relations team** for **educational and demonstration purposes only**.  
-
-**There is no token, cryptocurrency, or investment product associated with Cubey, Base, or Coinbase.**  
-
-Any social media pages, tokens, or applications claiming to be affiliated with, endorsed by, or officially connected to Cubey, Base, or Coinbase are **unauthorized and fraudulent**.  
-
-We do **not** endorse or support any third-party tokens, apps, or projects using the Cubey name or branding.  
-
-> [!WARNING]
-> Do **not** purchase, trade, or interact with any tokens or applications claiming affiliation with Coinbase, Base, or Cubey.  
-> Coinbase and Base will never issue a token or ask you to connect your wallet for this demo.  
-
-For official Base developer resources, please visit:  
-- [https://base.org](https://base.org)  
-- [https://docs.base.org](https://docs.base.org)  
-
----
-# Force deployment Sun Feb 15 21:24:11 WIB 2026
+- BaseScan proof URL dikontrol oleh `BASESCAN_TX_URL` di `app/lib/constants.ts`.
+- Untuk pergantian network/contract address, sinkronkan:
+  - env `NEXT_PUBLIC_CHAIN_ENV`
+  - constants address
+  - deploy status kontrak di network target

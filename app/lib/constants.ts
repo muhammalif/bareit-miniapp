@@ -19,11 +19,11 @@ export const MODE_MAP: Record<string, { emoji: string; label: string; tagline: s
 };
 
 export const LOADING_MESSAGES = [
-    "Summoning chaos... 🌀",
-    "Shuffling the deck of doom... 🃏",
-    "Loading embarrassment... 😬",
-    "Consulting the chaos gods... 🔮",
-    "Preparing maximum cringe... 😅",
+    "Summoning chaos...",
+    "Shuffling the deck of doom...",
+    "Loading embarrassment...",
+    "Consulting the chaos gods...",
+    "Preparing maximum cringe...",
 ];
 
 export const TAB_CONFIG = [
@@ -36,9 +36,12 @@ export const SESSION_EXPIRY_HOURS = 12;
 export const XP_CHALLENGER = 50;
 export const XP_TARGET = 100;
 
-// Onchain — Smart Contract
-export const BAREIT_CONTRACT_ADDRESS = '0xB2dbc7AA50FF1ac8CE9994b342D276b9E69659f4' as `0x${string}`;
-export const BAREIT_COWARD_ADDRESS = '0x867571e4D047FA126EA5ac5e384f57F6D81D1fF6' as `0x${string}`;
+// Onchain — Smart Contract (Base Mainnet)
+export const BAREIT_CONTRACT_ADDRESS = '0xf88E53A85a89Cf9551aE37E594B8D75b6cf37464' as `0x${string}`;
+export const BAREIT_COWARD_ADDRESS = '0x7Ed37F0E72609052cd40C7712e4fB98E8A708B47' as `0x${string}`;
 export const BASESCAN_TX_URL = process.env.NEXT_PUBLIC_CHAIN_ENV === 'testnet'
     ? 'https://sepolia.basescan.org/tx/'
     : 'https://basescan.org/tx/';
+
+// Builder Codes for attribution on Base
+export const BUILDER_CODES = process.env.NEXT_PUBLIC_BUILDER_CODES?.split(",") || [];

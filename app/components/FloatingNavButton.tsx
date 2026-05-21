@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
+import { User, Gamepad2, Zap, ScrollText } from "lucide-react";
 import type { TabId } from "@/app/lib/types";
 import { AnimatedNumber } from "@/app/components/AnimatedNumber";
 
@@ -33,7 +34,7 @@ export function FloatingNavButton({
             {isPlay ? (
                 <motion.button
                     whileTap={{ scale: 0.9 }}
-                    className="floating-nav-btn"
+                    className={isConnected && avatarUrl ? "floating-avatar-only" : isConnected ? "floating-nav-btn" : "floating-nav-btn floating-nav-btn--pill"}
                     onClick={isConnected ? () => onSwitch("profile") : onConnectWallet}
                 >
                     {isConnected ? (
@@ -43,11 +44,11 @@ export function FloatingNavButton({
                                     src={avatarUrl}
                                     alt="Profile"
                                     className="floating-nav-avatar"
-                                    width={36}
-                                    height={36}
+                                    width={44}
+                                    height={44}
                                 />
                             ) : (
-                                <span className="floating-nav-avatar-fallback">👤</span>
+                                <User className="w-5 h-5" />
                             )}
                         </>
                     ) : (
@@ -65,8 +66,7 @@ export function FloatingNavButton({
                     className="floating-nav-btn"
                     onClick={() => onSwitch("play")}
                 >
-                    <span className="text-[1.2rem]">🎮</span>
-                    <span className="floating-nav-label">Play</span>
+                    <Gamepad2 className="w-5 h-5" />
                 </motion.button>
             ) : isHistory ? (
                 /* History screen: no floating nav — header has its own back button */
@@ -76,7 +76,7 @@ export function FloatingNavButton({
             {/* XP badge — play screen only */}
             {isPlay && (
                 <div className="xp-badge" aria-label={`${xp ?? 0} XP earned`} role="status">
-                    <span aria-hidden="true">⚡</span>
+                    <Zap className="w-4 h-4" />
                     <AnimatedNumber value={xp ?? 0} />
                 </div>
             )}
@@ -89,7 +89,7 @@ export function FloatingNavButton({
                     onClick={() => onSwitch("history")}
                     aria-label="Challenge History"
                 >
-                    <span className="text-[1.3rem]">📜</span>
+                    <ScrollText className="w-5 h-5" />
                 </motion.button>
             )}
         </>

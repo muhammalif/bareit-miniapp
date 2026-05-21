@@ -3,10 +3,8 @@ pragma solidity ^0.8.24;
 
 /**
  * @title BareItChallenge
- * @dev Immutable proof storage for Truth and Dare game in Farcaster MiniApp.
+ * @dev Immutable proof storage for Truth and Dare game.
  * Optimized for Base L2 to minimize gas costs.
- * 
- * v2 - Migrated to wallet-based auth (No FID)
  */
 contract BareItChallenge {
     // Custom errors

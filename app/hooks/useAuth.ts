@@ -35,6 +35,23 @@ export function useAuth() {
   const isAuthenticating = useRef(false);
   const lastAuthAttempt = useRef<number>(0);
 
+  // Global unhandled rejection handler to suppress non-critical errors
+  useEffect(() => {
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const err = event.reason;
+      // Suppress known non-critical errors
+      if (err && typeof err === 'object') {
+        const msg = err.message || String(err);
+        if (msg.includes('getChainId') || msg.includes('connector') || msg.includes('unhandled')) {
+          console.warn('Suppressed non-critical error:', msg);
+          event.preventDefault();
+        }
+      }
+    };
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    return () => window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+  }, []);
+
   const getDomain = useCallback(() => {
     if (typeof window === "undefined") return "localhost";
     return window.location.host;
@@ -77,6 +94,13 @@ export function useAuth() {
       console.log("Auth already in progress or too recent, skipping");
       return;
     }
+
+    // Check connector readiness before attempting auth
+    const activeConnector = connectors.find(c => c.id === "baseAccount") || connectors.find(c => c.id === "injected");
+    if (!activeConnector || !activeConnector.ready) {
+      console.warn("Wallet connector not ready yet, delaying auth...");
+      await new Promise(r => setTimeout(r, 800));
+    }
     
     isAuthenticating.current = true;
     lastAuthAttempt.current = now;
@@ -110,8 +134,21 @@ export function useAuth() {
         issuedAt: new Date(),
       });
 
-      // 3. Sign message
-      const signature = await signMessageAsync({ message });
+      // 3. Sign message (with connector readiness check)
+      let signature: `0x${string}`;
+      try {
+        signature = await signMessageAsync({ message });
+      } catch (signErr: unknown) {
+        // Handle connector not ready (getChainId error) - retry once after delay
+        const errMsg = signErr instanceof Error ? signErr.message : String(signErr);
+        if (errMsg.includes("getChainId") || errMsg.includes("connector")) {
+          console.warn("Connector not ready, waiting 500ms before retry...");
+          await new Promise(r => setTimeout(r, 500));
+          signature = await signMessageAsync({ message });
+        } else {
+          throw signErr;
+        }
+      }
 
       // 4. Verify on server
       const verifyRes = await fetch("/api/auth/siwe", {
@@ -141,7 +178,7 @@ export function useAuth() {
       setIsAuthLoading(false);
       isAuthenticating.current = false;
     }
-  }, [signMessageAsync, getDomain, getOrigin, checkSession]);
+  }, [signMessageAsync, getDomain, getOrigin, checkSession, connectors]);
 
   /**
    * Connect wallet and authenticate
