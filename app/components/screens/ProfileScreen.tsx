@@ -106,7 +106,7 @@ export function ProfileScreen({ profile }: Props) {
                             const isCurrentUser = !!entryWallet && !!currentWallet && entryWallet === currentWallet;
                             const rowKey = entry.wallet_address
                                 ? `wallet-${entry.wallet_address.toLowerCase()}`
-                                : `legacy-${entry.fid ?? "unknown"}-${entry.rank}`;
+                                : `legacy-unknown-${entry.rank}`;
                             const RankIcon = entry.rank === 1 ? Crown : entry.rank <= 3 ? Medal : null;
                             const rankColor = entry.rank === 1 ? 'text-yellow-500' : entry.rank === 2 ? 'text-gray-400' : entry.rank === 3 ? 'text-amber-600' : '';
                             return (

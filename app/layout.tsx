@@ -10,6 +10,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: appConfig.name,
     description: appConfig.description,
+    icons: {
+      icon: "/bareit-icon.png",
+    },
     openGraph: {
       title: appConfig.ogTitle,
       description: appConfig.ogDescription,
@@ -17,7 +20,6 @@ export async function generateMetadata(): Promise<Metadata> {
       url: appConfig.homeUrl,
       type: "website",
     },
-    // /harden L-5: Explicit viewport prevents double-tap zoom
     other: {
       "base:app_id": "69c3bf126d153fb47b06addd",
     },
@@ -30,8 +32,6 @@ export const viewport = {
   maximumScale: 1,
 };
 
-// /normalize M-1: Plus Jakarta Sans — more distinctive than Inter, less AI-template feel
-// /optimize L-1: Removed Source_Code_Pro (unused, ~80KB saved)
 const plusJakartaSans = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
   subsets: ["latin"],
@@ -50,9 +50,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <Providers>
-      <html lang="en">
-        <body className={`${plusJakartaSans.variable} ${slackey.variable}`}>
+    <html lang="en">
+      <body className={`${plusJakartaSans.variable} ${slackey.variable}`}>
+        <Providers>
           <SafeArea>{children}</SafeArea>
           <Toaster
             position="top-center"
@@ -64,8 +64,8 @@ export default function RootLayout({
               },
             }}
           />
-        </body>
-      </html>
-    </Providers>
+        </Providers>
+      </body>
+    </html>
   );
 }

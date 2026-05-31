@@ -1,0 +1,21 @@
+{
+  "framework": "nextjs",
+  "buildCommand": "next build",
+  "outputDirectory": ".next",
+  "installCommand": "npm ci",
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "develop": true
+    }
+  },
+  "preview": {
+    "enabled": true
+  },
+  "crons": [
+    {
+      "path": "/api/cron/expire-challenges",
+      "schedule": "*/30 * * * *"
+    }
+  ]
+}

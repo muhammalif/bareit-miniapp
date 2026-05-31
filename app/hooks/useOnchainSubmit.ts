@@ -43,16 +43,11 @@ export function useOnchainSubmit() {
         setTxError(null);
     };
 
-    const submitTruthOnchain = async (
-        _fid: number,
-        answerText: string
-    ): Promise<`0x${string}` | null> => {
+    const submitTruthOnchain = async (answerText: string): Promise<`0x${string}` | null> => {
         setIsPending(true);
         setTxError(null);
         try {
             const answerHash = keccak256(toHex(answerText));
-
-            // Dry-run simulation first — prevents failed wallet popup on revert
             if (publicClient) {
                 try {
                     await publicClient.simulateContract({
@@ -62,13 +57,12 @@ export function useOnchainSubmit() {
                         args: [answerHash],
                         account: address,
                     });
-                } catch (simErr) {
-                    console.warn("submitTruth simulation failed — skipping onchain:", simErr);
+                } catch {
+                    console.warn("submitTruth simulation failed — skipping onchain");
                     setIsPending(false);
                     return null;
                 }
             }
-
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
@@ -87,16 +81,11 @@ export function useOnchainSubmit() {
         }
     };
 
-    const submitDareOnchain = async (
-        _fid: number,
-        proofText: string
-    ): Promise<`0x${string}` | null> => {
+    const submitDareOnchain = async (proofText: string): Promise<`0x${string}` | null> => {
         setIsPending(true);
         setTxError(null);
         try {
             const proofHash = keccak256(toHex(proofText));
-
-            // Dry-run simulation first — prevents failed wallet popup on revert
             if (publicClient) {
                 try {
                     await publicClient.simulateContract({
@@ -106,13 +95,12 @@ export function useOnchainSubmit() {
                         args: [proofHash],
                         account: address,
                     });
-                } catch (simErr) {
-                    console.warn("submitDare simulation failed — skipping onchain:", simErr);
+                } catch {
+                    console.warn("submitDare simulation failed — skipping onchain");
                     setIsPending(false);
                     return null;
                 }
             }
-
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_CONTRACT_ADDRESS,
@@ -142,13 +130,11 @@ export function useOnchainSubmit() {
                     functionName: "balanceOf",
                     args: [address],
                 }) as bigint;
-                
                 if (balance > BigInt(0)) {
                     setIsPending(false);
                     return "ALREADY_MINTED";
                 }
             }
-
             const hash = await writeContractAsync({
                 chainId: TARGET_CHAIN_ID,
                 address: BAREIT_COWARD_ADDRESS,
@@ -167,9 +153,7 @@ export function useOnchainSubmit() {
         }
     };
 
-    /**
-     * Submit a transfer (simulating Burn/Transfer of DEGEN with Native ETH to 0x0...dead or blackhole)
-     */
+    // Sends 0.0001 ETH to dead address as a dare burn proof
     const submitTransferOnchain = async (): Promise<`0x${string}` | null> => {
         setIsPending(true);
         setTxError(null);

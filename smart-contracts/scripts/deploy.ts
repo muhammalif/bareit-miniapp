@@ -1,42 +1,27 @@
 import { ethers } from "hardhat";
-import hre from "hardhat";
 
 async function main() {
-  const networkName = hre.network.name;
   const [deployer] = await ethers.getSigners();
+  console.log("Deploying with account:", deployer.address);
+  console.log("Balance:", (await deployer.provider.getBalance(deployer.address)).toString());
 
-  console.log(`\n🚀 Deploying to: ${networkName}`);
-  console.log(`👤 Deployer: ${deployer.address}`);
-  console.log(`💰 Balance: ${ethers.formatEther(await deployer.provider.getBalance(deployer.address))} ETH\n`);
+  const Challenge = await ethers.getContractFactory("BareItChallenge");
+  const challenge = await Challenge.deploy();
+  await challenge.waitForDeployment();
+  console.log("BareItChallenge deployed to:", await challenge.getAddress());
 
-  // Deploy BareItChallenge
-  console.log("1️⃣ Deploying BareItChallenge...");
-  const BareItChallenge = await ethers.getContractFactory("BareItChallenge");
-  const bareItChallenge = await BareItChallenge.deploy();
-  await bareItChallenge.waitForDeployment();
-  const challengeAddress = await bareItChallenge.getAddress();
-  console.log(`   ✅ BareItChallenge: ${challengeAddress}`);
+  const Coward = await ethers.getContractFactory("BareItCoward");
+  const coward = await Coward.deploy();
+  await coward.waitForDeployment();
+  console.log("BareItCoward deployed to:", await coward.getAddress());
 
-  // Deploy BareItCoward
-  console.log("\n2️⃣ Deploying BareItCoward NFT...");
-  const BareItCoward = await ethers.getContractFactory("BareItCoward");
-  const bareItCoward = await BareItCoward.deploy();
-  await bareItCoward.waitForDeployment();
-  const cowardAddress = await bareItCoward.getAddress();
-  console.log(`   ✅ BareItCoward: ${cowardAddress}`);
+  console.log("\n--- Deployment Summary ---");
+  console.log(`BareItChallenge: ${await challenge.getAddress()}`);
+  console.log(`BareItCoward: ${await coward.getAddress()}`);
 
-  // Summary
-  console.log(`\n📋 DEPLOYMENT SUMMARY`);
-  console.log(`   Network: ${networkName}`);
-  console.log(`   Deployer: ${deployer.address}`);
-  console.log(`\n   Contracts:`);
-  console.log(`   - BareItChallenge: ${challengeAddress}`);
-  console.log(`   - BareItCoward:    ${cowardAddress}`);
-
-  // Verification commands
-  console.log(`\n🔍 VERIFICATION COMMANDS:`);
-  console.log(`   npx hardhat verify --network ${networkName} ${challengeAddress}`);
-  console.log(`   npx hardhat verify --network ${networkName} ${cowardAddress}`);
+  console.log("\nVerification commands:");
+  console.log(`npx hardhat verify --network base_sepolia ${await challenge.getAddress()}`);
+  console.log(`npx hardhat verify --network base_sepolia ${await coward.getAddress()}`);
 }
 
 main().catch((error) => {

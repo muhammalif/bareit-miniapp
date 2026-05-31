@@ -8,7 +8,7 @@ import { fetchUserChallengeHistory, type ChallengeHistoryEntry } from "@/app/lib
 import { BASESCAN_TX_URL } from "@/app/lib/constants";
 import { useAccount } from "wagmi";
 
-// ── helpers ──────────────────────────────────────────────────────────
+// Helpers
 const STATUS_MAP: Record<string, { icon: LucideIcon; label: string; className: string }> = {
     COMPLETED: { icon: CheckCircle, label: "Completed", className: "history-badge-completed" },
     PENDING: { icon: Clock, label: "Pending", className: "history-badge-pending" },
@@ -40,7 +40,7 @@ function timeAgo(dateString: string): string {
     return new Date(dateString).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-// ── component ────────────────────────────────────────────────────────
+// Component
 interface Props {
     onBack: () => void;
 }
@@ -70,7 +70,7 @@ export function ChallengeHistoryScreen({ onBack }: Props) {
         completed: history.filter((h) => h.status === "COMPLETED").length,
         totalXp: history.reduce((sum, h) => {
             if (h.status !== "COMPLETED") return sum;
-            // Match on wallet address (primary identity post-migration)
+            // Match by wallet_address
             const isChallenger = h.challenger_wallet?.toLowerCase() === address?.toLowerCase();
             return sum + (isChallenger ? h.xp_challenger : h.xp_target);
         }, 0),
@@ -143,7 +143,7 @@ export function ChallengeHistoryScreen({ onBack }: Props) {
                         filtered.map((entry) => {
                             const status = STATUS_MAP[entry.status] ?? STATUS_MAP.PENDING;
                             const StatusIcon = status.icon;
-                            // Match on wallet address (primary identity)
+                            // Match by wallet_address
                             const isMeChallenger = entry.challenger_wallet?.toLowerCase() === address?.toLowerCase();
                             const role = entry.mode === "SOLO" ? "Player" : isMeChallenger ? "Challenger" : "Target";
                             const contentType = entry.content_library?.type ?? (entry.session_type === "truth_showdown" ? "truth" : "dare");

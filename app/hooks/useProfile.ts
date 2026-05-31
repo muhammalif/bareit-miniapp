@@ -1,97 +1,62 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useAccount } from "wagmi";
-import { fetchUserProfile, fetchLeaderboard } from "@/app/lib/queries";
+import { useAuth } from "@/app/hooks/useAuth";
+import { fetchUserProfile } from "@/app/lib/queries";
+import { fetchUserChallengeHistory, type ChallengeHistoryEntry } from "@/app/lib/queries";
 import type { UserProfile, LeaderboardEntry } from "@/app/lib/types";
 
-/**
- * useProfile — User profile & leaderboard hook
- *
- * Phase 4 Migration:
- * - Removed legacy mini-app context lookups for fid / username / pfpUrl
- * - Added: useAuth() for wallet address as primary identity
- * - fetchUserProfile now queries by wallet_address (not fid)
- * - fetchLeaderboard now returns wallet_address as primary identity
- */
 export function useProfile() {
-    const { address, isConnected } = useAccount();
+  const { isConnected, address } = useAuth();
+  const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [challengeHistory, setChallengeHistory] = useState<ChallengeHistoryEntry[]>([]);
 
-    const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
-    const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
+  const fetchProfile = useCallback(async () => {
+    if (!isConnected || !address) {
+      setIsLoading(false);
+      return;
+    }
 
-    // Derive a display username from wallet address (short form)
-    // In the future this can be replaced by ENS/basename resolution
-    const displayUsername = address
-        ? `${address.slice(0, 6)}...${address.slice(-4)}`
-        : "degen";
+    try {
+      const profile = await fetchUserProfile(address);
 
-    const loadData = useCallback(async () => {
-        setIsLoading(true);
-        try {
-            const [profileData, lbData] = await Promise.all([
-                address ? fetchUserProfile(address) : Promise.resolve(null),
-                fetchLeaderboard(20),
-            ]);
+      if (profile) {
+        setUserProfile({
+          wallet_address: address,
+          username: profile.username || address.slice(2, 8),
+          display_name: profile.display_name,
+          pfp_url: profile.pfp_url,
+          total_xp: profile.total_xp,
+          streak_count: profile.streak_count,
+          rank: undefined,
+        });
+      }
 
-            // Map leaderboard with ranks
-            const mappedLeaderboard: LeaderboardEntry[] = lbData.map((entry, i) => ({
-                rank: i + 1,
-                wallet_address: entry.wallet_address,
-                fid: entry.fid,           // backward compat for old rows
-                username: entry.username || (entry.wallet_address
-                    ? `${entry.wallet_address.slice(0, 6)}...${entry.wallet_address.slice(-4)}`
-                    : "degen"),
-                display_name: entry.display_name,
-                total_xp: entry.total_xp,
-                pfp_url: entry.pfp_url,
-            }));
+      const history = await fetchUserChallengeHistory(address);
+      setChallengeHistory(history);
+    } catch (error) {
+      console.error("Profile fetch failed:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isConnected, address]);
 
-            setLeaderboard(mappedLeaderboard);
+  useEffect(() => {
+    setUserProfile(null);
+    setLeaderboard([]);
+    setIsLoading(true);
+    void fetchProfile();
+  }, [fetchProfile]);
 
-            // Find user rank in leaderboard (match by wallet_address)
-            const userRank = address
-                ? mappedLeaderboard.find(
-                      e => e.wallet_address?.toLowerCase() === address.toLowerCase()
-                  )?.rank
-                : undefined;
-
-            setUserProfile({
-                wallet_address: address || "",
-                username: profileData?.username || displayUsername,
-                display_name: profileData?.display_name,
-                pfp_url: profileData?.pfp_url || undefined,
-                total_xp: profileData?.total_xp || 0,
-                streak_count: profileData?.streak_count || 0,
-                rank: userRank,
-            });
-        } catch (error) {
-            console.error("Failed to load profile data:", error);
-        } finally {
-            setIsLoading(false);
-        }
-    }, [address, displayUsername]);
-
-    useEffect(() => {
-        // Load profile once we know wallet connection status
-        // (even if not connected — load leaderboard at least)
-        loadData();
-    }, [loadData]);
-
-    // If user disconnects, clear profile
-    useEffect(() => {
-        if (!isConnected) {
-            setUserProfile(null);
-        }
-    }, [isConnected]);
-
-    return {
-        userProfile,
-        leaderboard,
-        isLoading,
-        refetch: loadData,
-    };
+  return {
+    userProfile,
+    leaderboard,
+    isLoading,
+    refetch: fetchProfile,
+    challengeHistory,
+  };
 }
 
 export type ProfileState = ReturnType<typeof useProfile>;

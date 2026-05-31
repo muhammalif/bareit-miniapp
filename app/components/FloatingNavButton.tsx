@@ -2,9 +2,10 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { User, Gamepad2, Zap, ScrollText } from "lucide-react";
+import { Gamepad2, Zap, ScrollText } from "lucide-react";
 import type { TabId } from "@/app/lib/types";
 import { AnimatedNumber } from "@/app/components/AnimatedNumber";
+import { ProfileDropdown } from "@/app/components/ProfileDropdown";
 
 interface Props {
     activeTab: TabId;
@@ -14,6 +15,7 @@ interface Props {
     isConnected: boolean;
     isSigningIn?: boolean;
     onConnectWallet: () => void;
+    onDisconnect: () => void;
 }
 
 export function FloatingNavButton({
@@ -24,6 +26,7 @@ export function FloatingNavButton({
     isConnected,
     isSigningIn,
     onConnectWallet,
+    onDisconnect,
 }: Props) {
     const isPlay = activeTab === "play";
     const isProfile = activeTab === "profile";
@@ -32,42 +35,55 @@ export function FloatingNavButton({
     return (
         <>
             {isPlay ? (
-                <motion.button
-                    whileTap={{ scale: 0.9 }}
-                    className={isConnected && avatarUrl ? "floating-avatar-only" : isConnected ? "floating-nav-btn" : "floating-nav-btn floating-nav-btn--pill"}
-                    onClick={isConnected ? () => onSwitch("profile") : onConnectWallet}
-                >
-                    {isConnected ? (
-                        <>
-                            {avatarUrl ? (
-                                <Image
-                                    src={avatarUrl}
-                                    alt="Profile"
-                                    className="floating-nav-avatar"
-                                    width={44}
-                                    height={44}
-                                />
-                            ) : (
-                                <User className="w-5 h-5" />
-                            )}
-                        </>
-                    ) : (
-                        <>
-                            <span className="floating-nav-label">
-                                {isSigningIn ? "Connecting..." : "Connect Wallet"}
-                            </span>
-                        </>
-                    )}
-                </motion.button>
+                isConnected ? (
+                    <ProfileDropdown
+                        onProfile={() => onSwitch("profile")}
+                        profileLabel="Profile"
+                        onDisconnect={onDisconnect}
+                        trigger={
+                            <motion.div
+                                whileTap={{ scale: 0.9 }}
+                                className={avatarUrl ? "floating-avatar-only" : "floating-nav-btn"}
+                            >
+                                {avatarUrl ? (
+                                    <Image
+                                        src={avatarUrl}
+                                        alt="Profile"
+                                        className="floating-nav-avatar"
+                                        width={44}
+                                        height={44}
+                                    />
+                                ) : (
+                                    <div className="floating-nav-avatar-fallback">👤</div>
+                                )}
+                            </motion.div>
+                        }
+                    />
+                ) : (
+                    <motion.button
+                        whileTap={{ scale: 0.9 }}
+                        className="floating-nav-btn floating-nav-btn--pill"
+                        onClick={onConnectWallet}
+                    >
+                        <span className="floating-nav-label">
+                            {isSigningIn ? "Connecting..." : "Connect Wallet"}
+                        </span>
+                    </motion.button>
+                )
             ) : isProfile ? (
-                /* Profile screen: Play button on the left */
-                <motion.button
-                    whileTap={{ scale: 0.9 }}
-                    className="floating-nav-btn"
-                    onClick={() => onSwitch("play")}
-                >
-                    <Gamepad2 className="w-5 h-5" />
-                </motion.button>
+                <ProfileDropdown
+                    onProfile={() => onSwitch("play")}
+                    profileLabel="Lobby"
+                    onDisconnect={onDisconnect}
+                    trigger={
+                        <motion.div
+                            whileTap={{ scale: 0.9 }}
+                            className="floating-nav-btn"
+                        >
+                            <Gamepad2 className="w-5 h-5" />
+                        </motion.div>
+                    }
+                />
             ) : isHistory ? (
                 /* History screen: no floating nav — header has its own back button */
                 null

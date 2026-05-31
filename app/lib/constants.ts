@@ -31,17 +31,26 @@ export const TAB_CONFIG = [
     { id: 'profile' as const, label: 'Profile', emoji: '🏆' },
 ];
 
-export const DEEP_LINK_BASE = 'https://bareit-app.vercel.app';
+// Deep link base — resolves from env with fallback chain
+const getDeepLinkBase = () => {
+  const url = process.env.NEXT_PUBLIC_URL;
+  if (url) return url.replace(/\/+$/, '');
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  }
+  return 'https://bareit-app.vercel.app';
+};
+export const DEEP_LINK_BASE = getDeepLinkBase();
 export const SESSION_EXPIRY_HOURS = 12;
 export const XP_CHALLENGER = 50;
 export const XP_TARGET = 100;
 
-// Onchain — Smart Contract (Base Mainnet)
+// Onchain — Smart Contract Addresses (Base)
 export const BAREIT_CONTRACT_ADDRESS = '0xf88E53A85a89Cf9551aE37E594B8D75b6cf37464' as `0x${string}`;
 export const BAREIT_COWARD_ADDRESS = '0x7Ed37F0E72609052cd40C7712e4fB98E8A708B47' as `0x${string}`;
 export const BASESCAN_TX_URL = process.env.NEXT_PUBLIC_CHAIN_ENV === 'testnet'
     ? 'https://sepolia.basescan.org/tx/'
     : 'https://basescan.org/tx/';
 
-// Builder Codes for attribution on Base
+// Builder Codes for ERC-8021 attribution on Base
 export const BUILDER_CODES = process.env.NEXT_PUBLIC_BUILDER_CODES?.split(",") || [];

@@ -11,33 +11,13 @@ interface Props {
   shareText: string;
 }
 
-/**
- * ShareDrawer - Mobile-first sharing component
- *
- * Phase 3 Migration: Replaces sdk.actions.composeCast()
- *
- * Mobile (canNativeShare=true):
- *   - Primary CTA: "Share Your Proof" button using navigator.share()
- *   - Opens native OS share sheet (works reliably in WebView)
- *   - Secondary: Platform-specific buttons (X, Warpcast, Copy)
- *
- * Desktop (canNativeShare=false):
- *   - Primary CTAs: Platform buttons (X, Warpcast)
- *   - Copy as fallback
- */
+// Mobile-first share drawer. Mobile uses navigator.share(); desktop uses platform intents.
 export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
   const { shareToPlatform, canNativeShare } = useSocialShare();
 
-  // Prevent scrolling when drawer is open
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-    return () => {
-      document.body.style.overflow = "auto";
-    };
+    document.body.style.overflow = isOpen ? "hidden" : "auto";
+    return () => { document.body.style.overflow = "auto"; };
   }, [isOpen]);
 
   const handleNativeShare = async () => {
@@ -49,7 +29,6 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -57,8 +36,6 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
             onClick={onClose}
             className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
           />
-
-          {/* Drawer */}
           <motion.div
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
@@ -83,7 +60,6 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
               </p>
 
               <div className="flex flex-col gap-3">
-                {/* Mobile Primary CTA: Native Share */}
                 {canNativeShare && (
                   <button
                     onClick={handleNativeShare}
@@ -96,14 +72,9 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
                   </button>
                 )}
 
-                {/* Platform buttons - shown on all devices */}
-                {/* On mobile: secondary; on desktop: primary */}
                 <div className={`grid gap-3 ${canNativeShare ? 'grid-cols-2' : 'grid-cols-1'}`}>
                   <button
-                    onClick={() => {
-                      shareToPlatform("x", shareText);
-                      onClose();
-                    }}
+                    onClick={() => { shareToPlatform("x", shareText); onClose(); }}
                     className="w-full flex items-center justify-center gap-2 bg-[#1DA1F2] hover:bg-[#1a91da] text-white font-semibold py-3.5 px-4 rounded-xl transition-colors"
                   >
                     <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
@@ -113,10 +84,7 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
                   </button>
 
                   <button
-                    onClick={() => {
-                      shareToPlatform("warpcast", shareText);
-                      onClose();
-                    }}
+                    onClick={() => { shareToPlatform("warpcast", shareText); onClose(); }}
                     className="w-full flex items-center justify-center gap-2 bg-[#8A63D2] hover:bg-[#7952c1] text-white font-semibold py-3.5 px-4 rounded-xl transition-colors"
                   >
                     <Image src="/farcaster-logo.png" alt="Farcaster" width={20} height={20} className="w-5 h-5" />
@@ -124,12 +92,8 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
                   </button>
                 </div>
 
-                {/* Copy button - always available */}
                 <button
-                  onClick={() => {
-                    shareToPlatform("copy", shareText);
-                    onClose();
-                  }}
+                  onClick={() => { shareToPlatform("copy", shareText); onClose(); }}
                   className="w-full flex items-center justify-center gap-2 bg-white/10 hover:bg-white/15 text-white font-medium py-3 px-4 rounded-xl transition-colors"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,10 +102,7 @@ export function ShareDrawer({ isOpen, onClose, shareText }: Props) {
                   Copy Text
                 </button>
 
-                <button
-                  onClick={onClose}
-                  className="w-full mt-2 text-white/50 hover:text-white/80 py-2 transition-colors font-medium"
-                >
+                <button onClick={onClose} className="w-full mt-2 text-white/50 hover:text-white/80 py-2 transition-colors font-medium">
                   Maybe Later
                 </button>
               </div>

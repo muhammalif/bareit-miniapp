@@ -1,6 +1,4 @@
-/**
- * BareItChallenge v2 ABI — Wallet-based (no fid param)
- */
+// BareItChallenge ABI — wallet-based, no fid param
 export const BAREIT_CHALLENGE_ABI = [
   {
     inputs: [],

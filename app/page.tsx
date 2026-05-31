@@ -45,6 +45,7 @@ function HomeContent() {
         isConnected={game.isConnected}
         isSigningIn={game.isSigningIn}
         onConnectWallet={game.signIn}
+        onDisconnect={game.signOut}
       />
       <AnimatePresence mode="wait">
         {activeTab === "play" && (

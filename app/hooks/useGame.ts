@@ -19,19 +19,33 @@ import {
     ChallengeDifficulty,
     Challenge,
 } from "@/app/lib/queries";
-import { ChallengeSession } from "@/app/lib/types";
-import { DEEP_LINK_BASE, LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET, BASESCAN_TX_URL } from "@/app/lib/constants";
+import { ChallengeSession, RateLimitError } from "@/app/lib/types";
+import { LOADING_MESSAGES, XP_CHALLENGER, XP_TARGET } from "@/app/lib/constants";
+import {
+    deriveUsername,
+    generateTruthSoloShareText,
+    generateTruthShowdownShareText,
+    generateDareShareText,
+    generateDareVerifyShareText,
+    generateCowardShareText,
+    generateChallengeInviteText,
+    generateChainPassText,
+    isTruthShowdown,
+    isSessionExpired,
+    isSessionCompleted,
+} from "@/app/lib/game-helpers";
 
-/**
- * useGame — Core game logic hook for SOLO/SOCIAL gameplay flow.
- */
+
+// useGame — Core game logic hook for SOLO/SOCIAL gameplay flow
+
 
 export function useGame(incomingChallengeId?: string | null) {
-    const { authData, isAuthLoading, isSigningIn, isConnected, address, signIn } = useAuth();
+    const { authData, isAuthLoading, isSigningIn, isConnected, address, signIn, signOut, getAccessToken } = useAuth();
     const onchain = useOnchainSubmit();
     const activeWallet = authData?.user?.address ?? address;
+    const username = deriveUsername(address);
 
-    // --- GAME ---
+    // State
     const [mode, setMode] = useState<ChallengeMode>("SOLO");
     const [category, setCategory] = useState<ChallengeCategory>("DEGEN");
     const [difficulty, setDifficulty] = useState<ChallengeDifficulty>("MEDIUM");
@@ -39,8 +53,6 @@ export function useGame(incomingChallengeId?: string | null) {
     const [isLoadingGame, setIsLoadingGame] = useState(false);
     const [loadingMsg, setLoadingMsg] = useState(LOADING_MESSAGES[0]);
     const [hasPlayedBefore, setHasPlayedBefore] = useState(false);
-
-    // --- ACTIONS (Truth & Dare) ---
     const [isAnsweringTruth, setIsAnsweringTruth] = useState(false);
     const [truthAnswer, setTruthAnswer] = useState("");
     const [isVerifying, setIsVerifying] = useState(false);
@@ -49,11 +61,9 @@ export function useGame(incomingChallengeId?: string | null) {
     const [isIncomingMode, setIsIncomingMode] = useState(false);
     const [pendingTruthChallenge, setPendingTruthChallenge] = useState<ChallengeSession | null>(null);
     const [pendingDareChain, setPendingDareChain] = useState<ChallengeSession | null>(null);
-
-    // --- Share state consumed by ShareDrawer ---
     const [pendingShareText, setPendingShareText] = useState<string | null>(null);
 
-    // --- EFFECT: Loading message cycle ---
+    // Effects
     useEffect(() => {
         if (!isLoadingGame) return;
         const interval = setInterval(() => {
@@ -67,7 +77,97 @@ export function useGame(incomingChallengeId?: string | null) {
         void loadIncomingChallenge(incomingChallengeId);
     }, [incomingChallengeId, activeWallet]);
 
-    // --- HANDLERS ---
+    // Finalize session after dare onchain
+    const finalizeDareSession = async (txHash?: string, accessToken?: string): Promise<boolean> => {
+        if (!currentChallenge || !activeWallet) return false;
+
+        if (!(await ensureProfileExists(activeWallet, username, undefined, undefined))) {
+            toast.error("Failed to register profile. Please try again.");
+            return false;
+        }
+
+        const sessionPayload = {
+            contentId: currentChallenge.id,
+            category: currentChallenge.category,
+            difficulty: currentChallenge.difficulty,
+            challengerWallet: activeWallet,
+            challengerUsername: username,
+            proofTxHash: txHash,
+        };
+
+        if (mode === "SOLO") {
+            if (!accessToken) { toast.error("Session expired"); return false; }
+            const session = await createSoloSession({
+                ...sessionPayload,
+                wallet: activeWallet,
+                xpChallenger: XP_TARGET,
+            }, accessToken);
+            return !!session;
+        }
+
+        if (isIncomingMode && incomingChallenge?.session_type === "dare_chain") {
+            if (!accessToken) { toast.error("Session expired"); return false; }
+            const child = await createDareChainEntry({
+                ...sessionPayload,
+                chainRootId: incomingChallenge.chain_root_id || incomingChallenge.id,
+                parentId: incomingChallenge.id,
+                chainDepth: (incomingChallenge.chain_depth || 1) + 1,
+                xpChallenger: XP_CHALLENGER,
+                xpTarget: XP_TARGET,
+            }, accessToken);
+            if (child) setPendingDareChain(child);
+            return !!child;
+        }
+
+        // SOCIAL (non-incoming)
+        if (!accessToken) { toast.error("Session expired"); return false; }
+        const root = await createDareChainEntry({
+            ...sessionPayload,
+            chainDepth: 1,
+            xpChallenger: XP_CHALLENGER,
+            xpTarget: XP_TARGET,
+        }, accessToken);
+        if (root) setPendingDareChain(root);
+        return !!root;
+    };
+
+    // Load incoming challenge from deep link
+    const loadIncomingChallenge = async (challengeId: string) => {
+        const session = await fetchChallenge(challengeId);
+        if (!session) return;
+        if (isSessionExpired(session)) { toast.error("This challenge has expired."); return; }
+        if (isTruthShowdown(session) && isSessionCompleted(session)) {
+            toast.error("This truth challenge is already completed.");
+            return;
+        }
+
+        setMode("SOCIAL");
+        setIncomingChallenge(session);
+        setIsIncomingMode(true);
+        setIsSuccess(false);
+        setPendingTruthChallenge(null);
+        setPendingDareChain(null);
+        setIsAnsweringTruth(false);
+        setTruthAnswer("");
+
+        if (!session.content_id) { toast.error("Invalid challenge content."); return; }
+
+        if (isTruthShowdown(session)) {
+            const truth = await fetchChallengeContentById(session.content_id);
+            if (!truth) { toast.error("Challenge content not found."); return; }
+            setCurrentChallenge(truth);
+            return;
+        }
+
+        const newDare = await fetchRandomChallenge(
+            "SOCIAL", session.difficulty as ChallengeDifficulty,
+            session.category as ChallengeCategory, "DARE"
+        );
+        if (!newDare) { toast.error("No follow-up dare found for this chain."); return; }
+        setCurrentChallenge(newDare);
+    };
+
+    // Handlers
 
     const handleStartGame = async () => {
         if (!activeWallet || !isConnected) {
@@ -93,8 +193,7 @@ export function useGame(incomingChallengeId?: string | null) {
             } else {
                 toast.error("This combination is empty in the database. Try changing the difficulty or category, bro!");
             }
-        } catch (error) {
-            console.error("Error:", error);
+        } catch {
             toast.error("Failed to connect database. Please try again later.");
         } finally {
             setIsLoadingGame(false);
@@ -102,398 +201,216 @@ export function useGame(incomingChallengeId?: string | null) {
     };
 
     const handleTruthSubmit = async () => {
-        if (!truthAnswer.trim()) {
-            toast.error("Bro, don't leave it blank! Scared?");
-            return;
-        }
+        if (!truthAnswer.trim()) { toast.error("Bro, don't leave it blank! Scared?"); return; }
         if (!currentChallenge || !activeWallet) return;
-
-        const userAddress = activeWallet;
 
         setIsVerifying(true);
         try {
-            const profileReady = await ensureProfileExists(
-                userAddress,
-                address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
-                undefined,
-                undefined
-            );
-            if (!profileReady) {
+            if (!(await ensureProfileExists(activeWallet, username, undefined, undefined))) {
                 toast.error("Failed to register profile. Please try again.");
                 return;
             }
 
-            // ⭐ Submit Truth onchain → get tx hash
-            const txHash = await onchain.submitTruthOnchain(0, truthAnswer.trim());
+            const txHash = await onchain.submitTruthOnchain(truthAnswer.trim());
             if (!txHash) {
                 console.warn("Onchain tx failed — proceeding without proof. Contract may not be deployed on this chain yet.");
             }
 
-            if (isIncomingMode && incomingChallenge?.session_type === "truth_showdown") {
-                const completed = await completeTruthChallenge(incomingChallenge.id, {
-                    targetWallet: userAddress,
-                    targetUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
+            // SOCIAL: incoming truth showdown → complete challenge
+            if (isIncomingMode && isTruthShowdown(incomingChallenge!)) {
+                const accessToken = await getAccessToken();
+                if (!accessToken) { toast.error("Session expired. Please reconnect."); return; }
+                const completed = await completeTruthChallenge(incomingChallenge!.id, {
+                    targetWallet: activeWallet,
+                    targetUsername: username,
                     targetAnswer: truthAnswer.trim(),
                     proofTxHash: txHash ?? undefined,
-                });
-                if (!completed) {
-                    toast.error("Failed to submit challenge response.");
-                    return;
-                }
+                }, accessToken);
+                if (!completed) { toast.error("Failed to submit challenge response."); return; }
+
                 setIsSuccess(true);
-                // Prepare share text for showdown result
                 setPendingShareText(
-                    txHash
-                        ? `Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nPlayed on ${DEEP_LINK_BASE}`
-                        : `Truth Showdown!\n\nQ: ${currentChallenge.content}\n${completed.challenger_username || "challenger"}: ${completed.challenger_answer}\n${completed.target_username || "friend"}: ${completed.target_answer}\n\nPlayed on ${DEEP_LINK_BASE}`
+                    generateTruthShowdownShareText(
+                        currentChallenge.content,
+                        completed.challenger_username || "challenger",
+                        completed.challenger_answer || "",
+                        completed.target_username || "friend",
+                        completed.target_answer || "",
+                        txHash
+                    )
                 );
                 return;
             }
 
+            // SOCIAL: new truth challenge
             if (mode === "SOCIAL") {
+                const accessToken = await getAccessToken();
+                if (!accessToken) { toast.error("Session expired. Please reconnect."); return; }
                 const session = await createTruthChallenge({
                     contentId: currentChallenge.id,
                     category: currentChallenge.category,
                     difficulty: currentChallenge.difficulty,
-                    challengerWallet: userAddress,
-                    challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
+                    challengerWallet: activeWallet,
+                    challengerUsername: username,
                     challengerAnswer: truthAnswer.trim(),
                     xpChallenger: XP_CHALLENGER,
                     xpTarget: XP_TARGET,
                     proofTxHash: txHash ?? undefined,
-                });
-                if (!session) {
-                    toast.error("Failed to create social truth session.");
-                    return;
-                }
+                }, accessToken);
+                if (!session) { toast.error("Failed to create social truth session."); return; }
                 setPendingTruthChallenge(session);
                 setIsSuccess(true);
                 return;
             }
 
-            // SOLO MODE
+            // SOLO
+            const soloAccessToken = await getAccessToken();
+            if (!soloAccessToken) { toast.error("Session expired. Please reconnect."); return; }
             await createSoloSession({
                 contentId: currentChallenge.id,
                 category: currentChallenge.category,
                 difficulty: currentChallenge.difficulty,
-                wallet: userAddress,
-                username: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
+                wallet: activeWallet,
+                username,
                 answer: truthAnswer.trim(),
                 xpChallenger: XP_TARGET,
                 proofTxHash: txHash ?? undefined,
-            });
+            }, soloAccessToken);
 
             setIsSuccess(true);
-            // Prepare share text for solo truth result
-            setPendingShareText(
-                txHash
-                    ? `Spilling the TRUTH on BareIt\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nDare to play? ${DEEP_LINK_BASE}`
-                    : `Spilling the TRUTH on BareIt\n\nQ: ${currentChallenge.content}\nA: ${truthAnswer}\n\nDare to play? ${DEEP_LINK_BASE}`
-            );
+            setPendingShareText(generateTruthSoloShareText(currentChallenge.content, truthAnswer.trim(), txHash));
         } catch (error) {
-            console.error("Truth submit failed", error);
+            if (error instanceof RateLimitError) {
+                toast.error(error.message);
+            } else {
+                console.error("Truth submit failed", error);
+            }
         } finally {
             setIsVerifying(false);
         }
     };
 
-    const finalizeDareSession = async (txHash?: string): Promise<boolean> => {
-        if (!currentChallenge || !activeWallet) return false;
+    // Execute dare by requirement type
+    const executeDareByRequirement = async (req: string, skipOnchainProof?: boolean): Promise<void> => {
+        if (!currentChallenge || !activeWallet) return;
 
-        const userAddress = activeWallet;
+        setIsVerifying(true);
+        try {
+            const needsOnchain = !skipOnchainProof && !["swap", "follow", "cast"].includes(req);
+            let txHash: string | null = null;
 
-        const profileReady = await ensureProfileExists(
-            userAddress,
-            address ? `${address.slice(0, 6)}...${address.slice(-4)}` : "degen",
-            undefined,
-            undefined
-        );
-        if (!profileReady) {
-            toast.error("Failed to register profile. Please try again.");
-            return false;
+            if (needsOnchain) {
+                txHash = await onchain.submitDareOnchain(currentChallenge.content);
+                if (!txHash) console.warn("Onchain tx failed — proceeding without proof.");
+            }
+
+            const accessToken = await getAccessToken();
+            const saved = await finalizeDareSession(txHash ?? undefined, accessToken ?? undefined);
+            if (!saved) { toast.error("Failed to save challenge result."); return; }
+
+            setIsSuccess(true);
+            const shareText = req === "mint" && txHash
+                ? generateCowardShareText(txHash)
+                : generateDareShareText(currentChallenge.content, txHash);
+            setPendingShareText(shareText);
+        } catch (err) {
+            console.error(`Dare ${req} failed:`, err);
+            toast.error("Something went wrong. Please try again.");
+        } finally {
+            setIsVerifying(false);
         }
-
-        if (mode === "SOLO") {
-            const session = await createSoloSession({
-                contentId: currentChallenge.id,
-                category: currentChallenge.category,
-                difficulty: currentChallenge.difficulty,
-                wallet: userAddress,
-                username: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
-                xpChallenger: XP_TARGET,
-                proofTxHash: txHash,
-            });
-            return !!session;
-        }
-
-        if (isIncomingMode && incomingChallenge?.session_type === "dare_chain") {
-            const child = await createDareChainEntry({
-                contentId: currentChallenge.id,
-                category: currentChallenge.category,
-                difficulty: currentChallenge.difficulty,
-                challengerWallet: userAddress,
-                challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
-                chainRootId: incomingChallenge.chain_root_id || incomingChallenge.id,
-                parentId: incomingChallenge.id,
-                chainDepth: (incomingChallenge.chain_depth || 1) + 1,
-                xpChallenger: XP_CHALLENGER,
-                xpTarget: XP_TARGET,
-                proofTxHash: txHash,
-            });
-            if (child) setPendingDareChain(child);
-            return !!child;
-        }
-
-        const root = await createDareChainEntry({
-            contentId: currentChallenge.id,
-            category: currentChallenge.category,
-            difficulty: currentChallenge.difficulty,
-            challengerWallet: userAddress,
-            challengerUsername: address ? `${address.slice(0, 6)}...${address.slice(-4)}` : undefined,
-            chainDepth: 1,
-            xpChallenger: XP_CHALLENGER,
-            xpTarget: XP_TARGET,
-            proofTxHash: txHash,
-        });
-        if (root) setPendingDareChain(root);
-        return !!root;
     };
 
     const handleDareAction = async () => {
         if (!currentChallenge || !activeWallet) return;
         const req = currentChallenge.requirement;
 
-        switch (req) {
-            case "swap":
-                // Open the swap page in a new browser tab
-                window.open("https://app.uniswap.org/swap?chain=base", "_blank");
-                break;
+        // External actions (no onchain needed, just open URL)
+        if (req === "swap") { window.open("https://app.uniswap.org/swap?chain=base", "_blank"); return; }
+        if (req === "follow") { window.open("https://warpcast.com/jessepollak", "_blank"); return; }
 
-            case "cast": {
-                setIsVerifying(true);
-                try {
-                    const txHashCast = await onchain.submitDareOnchain(0, currentChallenge.content);
-                    if (!txHashCast) {
-                        console.warn("Onchain tx failed for cast dare — proceeding without proof.");
-                    }
-                    const saved = await finalizeDareSession(txHashCast ?? undefined);
-                    if (!saved) {
-                        toast.error("Failed to save challenge result.");
-                        return;
-                    }
-                    setIsSuccess(true);
-                    // Prepare share text for dare cast result
-                    setPendingShareText(
-                        txHashCast
-                            ? `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\nProof: ${BASESCAN_TX_URL}${txHashCast}`
-                            : `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
-                    );
-                } catch (err) {
-                    console.error("Dare cast failed:", err);
-                    toast.error("Something went wrong. Please try again.");
-                } finally {
-                    setIsVerifying(false);
-                }
-                break;
+        // Onchain actions
+        if (req === "cast") {
+            setIsVerifying(true);
+            try {
+                const txHash = await onchain.submitDareOnchain(currentChallenge.content);
+                if (!txHash) console.warn("Onchain tx failed for cast dare — proceeding without proof.");
+                const saved = await finalizeDareSession(txHash ?? undefined);
+                if (!saved) { toast.error("Failed to save challenge result."); setIsVerifying(false); return; }
+                setIsSuccess(true);
+                setPendingShareText(generateDareShareText(currentChallenge.content, txHash));
+            } catch (err) {
+                console.error("Dare cast failed:", err);
+                toast.error("Something went wrong. Please try again.");
+            } finally {
+                setIsVerifying(false);
             }
-
-            case "mint": {
-                setIsVerifying(true);
-                try {
-                    const txHashMint = await onchain.submitMintCowardOnchain();
-                    if (txHashMint === "ALREADY_MINTED") {
-                        const saved = await finalizeDareSession();
-                        if (!saved) {
-                            toast.error("Failed to save challenge result.");
-                            return;
-                        }
-                        setIsSuccess(true);
-                        break;
-                    }
-                    if (!txHashMint) {
-                        console.warn("Mint tx failed — proceeding without proof.");
-                    }
-                    const saved = await finalizeDareSession(txHashMint ?? undefined);
-                    if (!saved) {
-                        toast.error("Failed to save challenge result.");
-                        return;
-                    }
-                    setIsSuccess(true);
-                    // Prepare share text for coward mint result
-                    setPendingShareText(
-                        txHashMint
-                            ? `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth.\n\nProof: ${BASESCAN_TX_URL}${txHashMint}\n\nDare to play? ${DEEP_LINK_BASE}`
-                            : `I just minted the "BareIt Coward" NFT on Base. I couldn't handle the truth.\n\nDare to play? ${DEEP_LINK_BASE}`
-                    );
-                } catch (err) {
-                    console.error("Dare mint failed:", err);
-                    toast.error("Something went wrong with the mint. Please try again.");
-                } finally {
-                    setIsVerifying(false);
-                }
-                break;
-            }
-
-            case "transfer": {
-                setIsVerifying(true);
-                try {
-                    const txHashTransfer = await onchain.submitTransferOnchain();
-                    if (!txHashTransfer) {
-                        console.warn("Transfer tx failed — proceeding without proof.");
-                    }
-                    const saved = await finalizeDareSession(txHashTransfer ?? undefined);
-                    if (!saved) {
-                        toast.error("Failed to save challenge result.");
-                        return;
-                    }
-                    setIsSuccess(true);
-                    // Prepare share text for dare transfer result
-                    setPendingShareText(
-                        txHashTransfer
-                            ? `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior\n\nProof: ${BASESCAN_TX_URL}${txHashTransfer}`
-                            : `Doing a DARE on BareIt\n\n"${currentChallenge.content}"\n\n#BaseWarrior`
-                    );
-                } catch (err) {
-                    console.error("Dare transfer failed:", err);
-                    toast.error("Something went wrong with the transfer. Please try again.");
-                } finally {
-                    setIsVerifying(false);
-                }
-                break;
-            }
-
-            case "follow":
-                // Open the follow target in a new browser tab
-                window.open("https://warpcast.com/jessepollak", "_blank");
-                break;
-
-            case "none": {
-                setIsVerifying(true);
-                try {
-                    const txHashNone = await onchain.submitDareOnchain(0, currentChallenge.content);
-                    if (!txHashNone) {
-                        console.warn("Onchain tx failed for none dare — proceeding without proof.");
-                    }
-                    const saved = await finalizeDareSession(txHashNone ?? undefined);
-                    if (!saved) {
-                        toast.error("Failed to save challenge result.");
-                        return;
-                    }
-                    setIsSuccess(true);
-                } catch (err) {
-                    console.error("Dare none failed:", err);
-                    toast.error("Failed to save challenge result. Please try again.");
-                } finally {
-                    setIsVerifying(false);
-                }
-                break;
-            }
-
-            default:
-                toast("Get your wallet ready! Onchain action coming soon.");
-                break;
+            return;
         }
-    };
+
+        if (req === "mint") {
+            setIsVerifying(true);
+            try {
+                const txHash = await onchain.submitMintCowardOnchain();
+                if (txHash === "ALREADY_MINTED") {
+                    await finalizeDareSession();
+                    setIsSuccess(true);
+                    return;
+                }
+                if (!txHash) console.warn("Mint tx failed — proceeding without proof.");
+                const accessToken = await getAccessToken();
+                await finalizeDareSession(txHash ?? undefined, accessToken ?? undefined);
+                setIsSuccess(true);
+                setPendingShareText(generateCowardShareText(txHash));
+            } catch (err) {
+                console.error("Dare mint failed:", err);
+                toast.error("Something went wrong with the mint. Please try again.");
+            } finally {
+                setIsVerifying(false);
+            }
+            return;
+        }
+
+        // transfer, none → execute with onchain
+        await executeDareByRequirement(req);
+    }
 
     const handleVerifyDare = async () => {
         if (!currentChallenge || !activeWallet) return;
 
         setIsVerifying(true);
         try {
-            const txHash = await onchain.submitDareOnchain(
-                0,
-                currentChallenge.content
-            );
-            if (!txHash) {
-                console.warn("Onchain tx failed for verify dare — proceeding without proof.");
-            }
+            const txHash = await onchain.submitDareOnchain(currentChallenge.content);
+            if (!txHash) console.warn("Onchain tx failed for verify dare — proceeding without proof.");
 
-            const saved = await finalizeDareSession(txHash ?? undefined);
-            if (!saved) {
-                toast.error("Failed to save challenge result.");
-                return;
-            }
+            const accessToken = await getAccessToken();
+            const saved = await finalizeDareSession(txHash ?? undefined, accessToken ?? undefined);
+            if (!saved) { toast.error("Failed to save challenge result."); return; }
+
             setIsSuccess(true);
-            // Prepare share text for verified dare result
-            setPendingShareText(
-                txHash
-                    ? `Just cleared an insane DARE on BareIt: "${currentChallenge.content}"\n\nProof: ${BASESCAN_TX_URL}${txHash}\n\nVerified on Base`
-                    : `Just cleared an insane DARE on BareIt: "${currentChallenge.content}"\n\nVerified on Base`
-            );
+            setPendingShareText(generateDareVerifyShareText(currentChallenge.content, txHash));
         } catch (error) {
-            console.error("Dare verify failed", error);
+            if (error instanceof RateLimitError) {
+                toast.error(error.message);
+            } else {
+                console.error("Dare verify failed", error);
+            }
         } finally {
             setIsVerifying(false);
         }
     };
 
-    const handleChallengeFriend = async () => {
+    const handleChallengeFriend = () => {
         if (!pendingTruthChallenge) return;
-        const link = `${DEEP_LINK_BASE}?challenge=${pendingTruthChallenge.id}`;
-        // Prepare invite copy with deep-link for truth showdown
-        setPendingShareText(`I answered this truth. Can you handle the same one?\n\n${link}`);
+        setPendingShareText(generateChallengeInviteText(pendingTruthChallenge));
     };
 
-    const handlePassTheChain = async () => {
+    const handlePassTheChain = () => {
         if (!pendingDareChain) return;
-        const link = `${DEEP_LINK_BASE}?challenge=${pendingDareChain.id}`;
-        // Prepare invite copy with deep-link for dare chain
-        setPendingShareText(`You're next in my dare chain. Keep it going!\n\n${link}`);
+        setPendingShareText(generateChainPassText(pendingDareChain));
     };
 
-    const handleClose = () => {
-        // Standard web app flow does not need a close action here
-        // Could navigate home or close modal in the future
-    };
-
-    const loadIncomingChallenge = async (challengeId: string) => {
-        const session = await fetchChallenge(challengeId);
-        if (!session) return;
-        if (session.status === "EXPIRED") {
-            toast.error("This challenge has expired.");
-            return;
-        }
-        if (session.session_type === "truth_showdown" && session.status === "COMPLETED") {
-            toast.error("This truth challenge is already completed.");
-            return;
-        }
-
-        setMode("SOCIAL");
-        setIncomingChallenge(session);
-        setIsIncomingMode(true);
-        setIsSuccess(false);
-        setPendingTruthChallenge(null);
-        setPendingDareChain(null);
-        setIsAnsweringTruth(false);
-        setTruthAnswer("");
-
-        if (!session.content_id) {
-            toast.error("Invalid challenge content.");
-            return;
-        }
-
-        if (session.session_type === "truth_showdown") {
-            const truth = await fetchChallengeContentById(session.content_id);
-            if (!truth) {
-                toast.error("Challenge content not found.");
-                return;
-            }
-            setCurrentChallenge(truth);
-            return;
-        }
-
-        const newDare = await fetchRandomChallenge(
-            "SOCIAL",
-            session.difficulty as ChallengeDifficulty,
-            session.category as ChallengeCategory,
-            "DARE"
-        );
-        if (!newDare) {
-            toast.error("No follow-up dare found for this chain.");
-            return;
-        }
-        setCurrentChallenge(newDare);
-    };
+    const handleClose = () => { /* placeholder — no-op */ };
 
     const resetChallenge = () => {
         setCurrentChallenge(null);
@@ -505,27 +422,20 @@ export function useGame(incomingChallengeId?: string | null) {
         onchain.resetTx();
     };
 
-    const username = address
-        ? `${address.slice(0, 6)}...${address.slice(-4)}`
-        : "degen";
-
+    // Return
     return {
-        // Auth
         isAuthLoading,
         isSigningIn,
         isConnected,
         signIn,
-        // Repeat play
+        signOut,
         hasPlayedBefore,
-        // Game config
         mode, setMode,
         category, setCategory,
         difficulty, setDifficulty,
-        // Game state
         currentChallenge,
         isLoadingGame,
         loadingMsg,
-        // Actions state
         isAnsweringTruth, setIsAnsweringTruth,
         truthAnswer, setTruthAnswer,
         isVerifying,
@@ -534,14 +444,11 @@ export function useGame(incomingChallengeId?: string | null) {
         isIncomingMode,
         pendingTruthChallenge,
         pendingDareChain,
-        // Share state
         pendingShareText,
         setPendingShareText,
-        // Onchain state
         txHash: onchain.txHash,
         txStatus: onchain.status,
         txError: onchain.txError,
-        // Handlers
         handleStartGame,
         handleTruthSubmit,
         handleDareAction,
@@ -550,7 +457,6 @@ export function useGame(incomingChallengeId?: string | null) {
         handlePassTheChain,
         handleClose,
         resetChallenge,
-        // User
         username,
     };
 }

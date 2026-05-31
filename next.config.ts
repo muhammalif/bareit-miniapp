@@ -10,6 +10,11 @@ const nextConfig: NextConfig = {
     ],
   },
   webpack: (config) => {
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      "@farcaster/mini-app-solana": false,
+    };
     config.externals.push("pino-pretty", "lokijs", "encoding");
     return config;
   },

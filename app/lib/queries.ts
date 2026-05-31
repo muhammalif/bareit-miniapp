@@ -1,5 +1,5 @@
 import { supabase } from "@/app/lib/supabase";
-import { ChallengeSession } from "@/app/lib/types";
+import { ChallengeSession, RateLimitError } from "@/app/lib/types";
 
 // Type Definitions
 export type ChallengeType = 'TRUTH' | 'DARE'
@@ -18,9 +18,6 @@ export interface Challenge {
     requirement: string
 }
 
-/**
- * Helper to retry a promise-based function up to `maxRetries` times.
- */
 export async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, delayMs = 1000): Promise<T> {
     let attempt = 0;
     while (attempt < maxRetries) {
@@ -39,14 +36,7 @@ export async function withRetry<T>(fn: () => Promise<T>, maxRetries = 3, delayMs
 }
 
 
-/**
- * Ensure user profile exists by wallet_address (primary identity post-migration).
- *
- * Phase 4 Migration:
- * - Primary key is now `wallet_address` (not `fid`)
- * - `fid` kept as nullable backward-compat column
- * - Uses upsert on `wallet_address` conflict
- */
+// Ensure user profile exists via wallet_address upsert
 export async function ensureProfileExists(
     walletAddress: string,
     username: string,
@@ -55,8 +45,7 @@ export async function ensureProfileExists(
 ): Promise<boolean> {
     const normalizedWallet = walletAddress.toLowerCase();
 
-    // Primary path: DB RPC with SECURITY DEFINER (bypasses RLS for first-time users).
-    // New function signature: (p_wallet_address, p_username, p_display_name, p_pfp_url, p_fid)
+    // RPC bypasses RLS for first-time users
     const { error } = await supabase.rpc('ensure_user_profile', {
         p_wallet_address: normalizedWallet,
         p_username: username,
@@ -68,7 +57,7 @@ export async function ensureProfileExists(
 
     console.error("ensure_user_profile RPC failed:", error.message, error.code);
 
-    // Fallback: direct upsert (works if RLS allows it after policy fix)
+    // Fallback: direct upsert
     const { error: upsertError } = await supabase
         .from('profiles')
         .upsert({
@@ -88,9 +77,7 @@ export async function ensureProfileExists(
 }
 
 
-/**
- * Take one random challenge based on user selected filters
- */
+// Fetch random challenge matching mode, difficulty, category
 export async function fetchRandomChallenge(
     mode: ChallengeMode,
     difficulty: ChallengeDifficulty,
@@ -120,7 +107,7 @@ export async function fetchRandomChallenge(
         return null
     }
 
-    // Randomizes one result from the found list
+    // Pick random entry from results
     const randomIndex = Math.floor(Math.random() * data.length)
     return data[randomIndex] as Challenge
 }
@@ -140,11 +127,7 @@ export async function fetchChallengeContentById(contentId: number): Promise<Chal
     return data as Challenge
 }
 
-/**
- * Fetch user profile by wallet_address from profiles table.
- *
- * Phase 4 Migration: Replaced `fetchUserProfile(fid)` with address-based lookup.
- */
+// Fetch user profile by wallet_address
 export async function fetchUserProfile(
     walletAddress: string
 ): Promise<{ total_xp: number; streak_count: number; display_name?: string; username?: string; pfp_url?: string } | null> {
@@ -160,22 +143,16 @@ export async function fetchUserProfile(
     }
 
     if (!data) {
-        // No profile yet — return defaults (will be created on next ensureProfileExists)
+        // No profile yet — return defaults
         return { total_xp: 0, streak_count: 0 }
     }
 
     return data as { total_xp: number; streak_count: number; display_name?: string; username?: string; pfp_url?: string }
 }
 
-/**
- * Fetch global leaderboard — top players sorted by total_xp
- *
- * Phase 4 Migration: Returns wallet_address as primary identity.
- * fid kept for backward compat with existing rows.
- */
+// Fetch global leaderboard sorted by total_xp
 export async function fetchLeaderboard(limit = 20): Promise<{
     wallet_address: string | null;
-    fid: number | null;
     username: string;
     display_name?: string;
     total_xp: number;
@@ -183,7 +160,7 @@ export async function fetchLeaderboard(limit = 20): Promise<{
 }[]> {
     const { data, error } = await supabase
         .from('profiles')
-        .select('wallet_address, fid, username, display_name, total_xp, pfp_url')
+        .select('wallet_address, username, display_name, total_xp, pfp_url')
         .order('total_xp', { ascending: false })
         .limit(limit)
 
@@ -194,7 +171,6 @@ export async function fetchLeaderboard(limit = 20): Promise<{
 
     return (data || []) as {
         wallet_address: string | null;
-        fid: number | null;
         username: string;
         display_name?: string;
         total_xp: number;
@@ -207,7 +183,6 @@ interface CreateTruthChallengeInput {
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
     challengerWallet: string       // Phase 4: primary identity
-    challengerFid?: number          // Phase 4: deprecated, kept for backward compat
     challengerUsername?: string
     challengerAnswer: string
     xpChallenger: number
@@ -220,7 +195,6 @@ interface CreateDareChainEntryInput {
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
     challengerWallet: string        // Phase 4: primary identity
-    challengerFid?: number           // Phase 4: deprecated
     challengerUsername?: string
     chainRootId?: string
     parentId?: string
@@ -232,7 +206,6 @@ interface CreateDareChainEntryInput {
 
 interface CompleteTruthChallengeInput {
     targetWallet: string            // Phase 4: primary identity
-    targetFid?: number              // Phase 4: deprecated
     targetUsername?: string
     targetAnswer: string
     proofTxHash?: string
@@ -243,115 +216,110 @@ interface CreateSoloSessionInput {
     category: ChallengeCategory
     difficulty: ChallengeDifficulty
     wallet: string                  // Phase 4: primary identity
-    fid?: number                    // Phase 4: deprecated, kept for backward compat
     username?: string
     answer?: string
     xpChallenger: number
     proofTxHash?: string
 }
 
-export async function createSoloSession(input: CreateSoloSessionInput): Promise<ChallengeSession | null> {
-    const { data, error } = await supabase
-        .from('challenges')
-        .insert({
-            mode: 'SOLO',
-            session_type: 'solo_play',
-            content_id: input.contentId,
+export async function createSoloSession(
+    input: CreateSoloSessionInput,
+    accessToken: string
+): Promise<ChallengeSession | null> {
+    const res = await fetch('/api/challenges/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+            type: 'solo',
+            contentId: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.fid || null,          // backward compat, nullable
-            challenger_wallet: input.wallet.toLowerCase(),
-            challenger_username: input.username || null,
-            challenger_answer: input.answer || null,
-            status: 'COMPLETED',
-            completed_at: new Date().toISOString(),
-            xp_challenger: input.xpChallenger,
-            xp_target: 0,
-            proof_tx_hash: input.proofTxHash || null,
-        })
-        .select('*')
-        .single()
+            answer: input.answer,
+            xpChallenger: input.xpChallenger,
+            proofTxHash: input.proofTxHash,
+            username: input.username,
+        }),
+    });
 
-    if (error || !data) {
-        console.warn('Failed to create solo session', error?.message)
-        return null
+    if (!res.ok) {
+        if (res.status === 429) throw new RateLimitError('Rate limit exceeded. Max 10 challenges per hour.');
+        console.warn('Failed to create solo session:', await res.text());
+        return null;
     }
 
-    return data as ChallengeSession
+    const data = await res.json();
+    return data.session as ChallengeSession;
 }
 
-export async function createTruthChallenge(input: CreateTruthChallengeInput): Promise<ChallengeSession | null> {
-    const { data, error } = await supabase
-        .from('challenges')
-        .insert({
-            mode: 'SOCIAL',
-            session_type: 'truth_showdown',
-            content_id: input.contentId,
+export async function createTruthChallenge(
+    input: CreateTruthChallengeInput,
+    accessToken: string
+): Promise<ChallengeSession | null> {
+    const res = await fetch('/api/challenges/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+            type: 'truth_social',
+            contentId: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.challengerFid || null,
-            challenger_wallet: input.challengerWallet.toLowerCase(),
-            challenger_username: input.challengerUsername || null,
-            challenger_answer: input.challengerAnswer,
-            status: 'PENDING',
-            proof_tx_hash: input.proofTxHash || null,
-            xp_challenger: input.xpChallenger,
-            xp_target: input.xpTarget,
-        })
-        .select('*')
-        .single()
+            challengerUsername: input.challengerUsername,
+            challengerAnswer: input.challengerAnswer,
+            xpChallenger: input.xpChallenger,
+            xpTarget: input.xpTarget,
+            proofTxHash: input.proofTxHash,
+        }),
+    });
 
-    if (error || !data) {
-        console.warn('Failed to create truth challenge', error?.message)
-        return null
+    if (!res.ok) {
+        if (res.status === 429) throw new RateLimitError('Rate limit exceeded. Max 10 challenges per hour.');
+        console.warn('Failed to create truth challenge:', await res.text());
+        return null;
     }
 
-    return data as ChallengeSession
+    const data = await res.json();
+    return data.session as ChallengeSession;
 }
 
-export async function createDareChainEntry(input: CreateDareChainEntryInput): Promise<ChallengeSession | null> {
-    const { data, error } = await supabase
-        .from('challenges')
-        .insert({
-            mode: 'SOCIAL',
-            session_type: 'dare_chain',
-            content_id: input.contentId,
+export async function createDareChainEntry(
+    input: CreateDareChainEntryInput,
+    accessToken: string
+): Promise<ChallengeSession | null> {
+    const res = await fetch('/api/challenges/create', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+            type: 'dare_chain',
+            contentId: input.contentId,
             category: input.category,
             difficulty: input.difficulty,
-            challenger_fid: input.challengerFid || null,
-            challenger_wallet: input.challengerWallet.toLowerCase(),
-            challenger_username: input.challengerUsername || null,
-            chain_root_id: input.chainRootId || null,
-            parent_id: input.parentId || null,
-            chain_depth: input.chainDepth || 1,
-            status: 'COMPLETED',
-            completed_at: new Date().toISOString(),
-            xp_challenger: input.xpChallenger,
-            xp_target: input.xpTarget,
-            proof_tx_hash: input.proofTxHash || null,
-        })
-        .select('*')
-        .single()
+            challengerUsername: input.challengerUsername,
+            chainRootId: input.chainRootId,
+            parentId: input.parentId,
+            chainDepth: input.chainDepth,
+            xpChallenger: input.xpChallenger,
+            xpTarget: input.xpTarget,
+            proofTxHash: input.proofTxHash,
+        }),
+    });
 
-    if (error || !data) {
-        console.warn('Failed to create dare chain entry', error?.message)
-        return null
+    if (!res.ok) {
+        if (res.status === 429) throw new RateLimitError('Rate limit exceeded. Max 10 challenges per hour.');
+        console.warn('Failed to create dare chain entry:', await res.text());
+        return null;
     }
 
-    if (!input.chainRootId && data.id) {
-        const { data: updated, error: updateError } = await supabase
-            .from('challenges')
-            .update({ chain_root_id: data.id })
-            .eq('id', data.id)
-            .select('*')
-            .single()
-
-        if (!updateError && updated) {
-            return updated as ChallengeSession
-        }
-    }
-
-    return data as ChallengeSession
+    const data = await res.json();
+    return data.session as ChallengeSession;
 }
 
 export async function fetchChallenge(challengeId: string): Promise<ChallengeSession | null> {
@@ -371,29 +339,31 @@ export async function fetchChallenge(challengeId: string): Promise<ChallengeSess
 
 export async function completeTruthChallenge(
     id: string,
-    targetData: CompleteTruthChallengeInput
+    targetData: CompleteTruthChallengeInput,
+    accessToken: string
 ): Promise<ChallengeSession | null> {
-    const { data, error } = await supabase
-        .from('challenges')
-        .update({
-            target_fid: targetData.targetFid || null,
-            target_wallet: targetData.targetWallet.toLowerCase(),
-            target_username: targetData.targetUsername || null,
-            target_answer: targetData.targetAnswer,
-            status: 'COMPLETED',
-            completed_at: new Date().toISOString(),
-            proof_tx_hash: targetData.proofTxHash || null,
-        })
-        .eq('id', id)
-        .select('*')
-        .single()
+    const res = await fetch('/api/challenges/complete', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({
+            challengeId: id,
+            targetUsername: targetData.targetUsername,
+            targetAnswer: targetData.targetAnswer,
+            proofTxHash: targetData.proofTxHash,
+        }),
+    });
 
-    if (error || !data) {
-        console.warn('Failed to complete truth challenge', error?.message)
-        return null
+    if (!res.ok) {
+        if (res.status === 429) throw new RateLimitError('Rate limit exceeded. Max 10 challenges per hour.');
+        console.warn('Failed to complete truth challenge:', await res.text());
+        return null;
     }
 
-    return data as ChallengeSession
+    const data = await res.json();
+    return data.session as ChallengeSession;
 }
 
 export async function fetchChainByRoot(rootId: string): Promise<ChallengeSession[]> {
@@ -421,12 +391,7 @@ export type ChallengeHistoryEntry = ChallengeSession & {
     } | null;
 };
 
-/**
- * Fetch challenge history for a specific user by wallet address.
- *
- * Phase 4 Migration: Replaced fid-based lookup with wallet_address.
- * Falls back to fid for legacy rows that haven't been migrated.
- */
+// Fetch challenge history for a user by wallet_address
 export async function fetchUserChallengeHistory(
     walletAddress: string,
     limit = 50
