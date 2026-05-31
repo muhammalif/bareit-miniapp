@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/app/lib/supabase-admin";
 // Compatible with Vercel CRON, cron-job.org, pg_cron, or manual curl.
 export async function POST() {
   try {
-    const { data, error } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin()
       .from("challenges")
       .update({ status: "EXPIRED" })
       .eq("status", "PENDING")

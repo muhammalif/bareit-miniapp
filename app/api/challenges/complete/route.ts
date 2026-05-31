@@ -65,7 +65,7 @@ async function verifyAndGetWallet(accessToken: string): Promise<string | null> {
 
 async function checkRateLimit(wallet: string): Promise<boolean> {
   const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count, error } = await supabaseAdmin
+  const { count, error } = await supabaseAdmin()
     .from("challenges")
     .select("*", { count: "exact", head: true })
     .or(`challenger_wallet.eq.${wallet},target_wallet.eq.${wallet}`)
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: false, message: "Missing required fields" }, { status: 400 });
   }
 
-  const { data, error } = await supabaseAdmin
+  const { data, error } = await supabaseAdmin()
     .from("challenges")
     .update({
       target_wallet: wallet,

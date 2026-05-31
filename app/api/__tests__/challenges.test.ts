@@ -34,10 +34,9 @@ vi.mock("@/app/lib/supabase-admin", () => {
         gte: vi.fn().mockReturnThis(),
         single: vi.fn(),
     };
+    const mockClient = { from: vi.fn().mockReturnValue(chain) };
     return {
-        supabaseAdmin: {
-            from: vi.fn().mockReturnValue(chain),
-        },
+        supabaseAdmin: vi.fn(() => mockClient),
     };
 });
 
@@ -61,7 +60,7 @@ function chainWithGte(count: number) {
         gte: vi.fn().mockResolvedValue({ count, error: null }),
         single: vi.fn(),
     };
-    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as unknown as ReturnType<typeof supabaseAdmin.from>);
+    vi.mocked(supabaseAdmin().from).mockReturnValue(chain as unknown as ReturnType<ReturnType<typeof supabaseAdmin>>);
 }
 
 function chainWithSingle(data: Record<string, unknown>) {
@@ -74,7 +73,7 @@ function chainWithSingle(data: Record<string, unknown>) {
         gte: vi.fn().mockResolvedValue({ count: 0, error: null }),
         single: vi.fn().mockResolvedValue({ data, error: null }),
     };
-    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as unknown as ReturnType<typeof supabaseAdmin.from>);
+    vi.mocked(supabaseAdmin().from).mockReturnValue(chain as unknown as ReturnType<ReturnType<typeof supabaseAdmin>>);
 }
 
 function setDefaults() {
