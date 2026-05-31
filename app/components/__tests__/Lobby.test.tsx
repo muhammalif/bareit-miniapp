@@ -78,10 +78,10 @@ describe("Lobby", () => {
             const user = userEvent.setup();
             const setMode = vi.fn();
             const handleStartGame = vi.fn();
-            const setCategory = vi.fn();
-            const setDifficulty = vi.fn();
+            const _setCategory = vi.fn();
+            const _setDifficulty = vi.fn();
 
-            const { rerender } = render(
+            const { rerender: _rerender } = render(
                 <Lobby
                     game={createMockGame({
                         hasPlayedBefore: false,

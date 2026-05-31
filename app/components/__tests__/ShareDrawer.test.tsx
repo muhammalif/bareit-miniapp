@@ -15,7 +15,7 @@ vi.mock("framer-motion", () => ({
 // Mock next/image
 vi.mock("next/image", () => ({
     __esModule: true,
-    default: (props: any) => <img {...props} />,
+    default: (props: any) => <img {...props} alt="" />,
 }));
 
 // Mock useSocialShare — dynamic via mockReturnValue

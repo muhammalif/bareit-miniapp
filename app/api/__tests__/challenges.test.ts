@@ -25,7 +25,7 @@ vi.mock("@privy-io/node", () => ({
 }));
 
 vi.mock("@/app/lib/supabase-admin", () => {
-    var chain = {
+    const chain = {
         select: vi.fn().mockReturnThis(),
         insert: vi.fn().mockReturnThis(),
         update: vi.fn().mockReturnThis(),
@@ -46,13 +46,13 @@ import { supabaseAdmin } from "@/app/lib/supabase-admin";
 const MOCK_WALLET = "0x1234567890abcdef1234567890abcdef12345678";
 
 function req(body: Record<string, unknown>, token?: string): Request {
-    var h = new Map();
+    const h = new Map();
     if (token) h.set("authorization", "Bearer " + token);
-    return { headers: h, json() { return Promise.resolve(body) } } as any;
+    return { headers: h, json() { return Promise.resolve(body) } } as unknown as Request;
 }
 
 function chainWithGte(count: number) {
-    var chain = {
+    const chain = {
         select: vi.fn().mockReturnThis(),
         insert: vi.fn().mockReturnThis(),
         update: vi.fn().mockReturnThis(),
@@ -61,11 +61,11 @@ function chainWithGte(count: number) {
         gte: vi.fn().mockResolvedValue({ count, error: null }),
         single: vi.fn(),
     };
-    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as any);
+    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as unknown as ReturnType<typeof supabaseAdmin.from>);
 }
 
 function chainWithSingle(data: Record<string, unknown>) {
-    var chain = {
+    const chain = {
         select: vi.fn().mockReturnThis(),
         insert: vi.fn().mockReturnThis(),
         update: vi.fn().mockReturnThis(),
@@ -74,7 +74,7 @@ function chainWithSingle(data: Record<string, unknown>) {
         gte: vi.fn().mockResolvedValue({ count: 0, error: null }),
         single: vi.fn().mockResolvedValue({ data, error: null }),
     };
-    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as any);
+    vi.mocked(supabaseAdmin.from).mockReturnValue(chain as unknown as ReturnType<typeof supabaseAdmin.from>);
 }
 
 function setDefaults() {
@@ -107,7 +107,7 @@ describe("POST /api/challenges/create", function() {
     });
 
     it("returns 401 without auth header", async function() {
-        var route = await import("@/app/api/challenges/create/route");
+        const route = await import("@/app/api/challenges/create/route");
         await route.POST(req({}));
         expect(NextResponse.json).toHaveBeenCalledWith(
             { success: false, message: "Not authenticated" },
@@ -117,21 +117,21 @@ describe("POST /api/challenges/create", function() {
 
     it("returns 429 when rate limited", async function() {
         chainWithGte(10);
-        var route = await import("@/app/api/challenges/create/route");
+        const route = await import("@/app/api/challenges/create/route");
         await route.POST(req(
             { type: "solo", contentId: 1, category: "DEGEN", difficulty: "EASY" },
             "tok"
         ));
-        var callArgs = vi.mocked(NextResponse.json).mock.calls[0];
+        const callArgs = vi.mocked(NextResponse.json).mock.calls[0];
         expect(callArgs[0]).toEqual(
             expect.objectContaining({ message: expect.stringContaining("Rate limit exceeded") })
         );
     });
 
     it("returns 400 for invalid challenge type", async function() {
-        var route = await import("@/app/api/challenges/create/route");
+        const route = await import("@/app/api/challenges/create/route");
         await route.POST(req({ type: "bogus" }, "tok"));
-        var callArgs2 = vi.mocked(NextResponse.json).mock.calls[0];
+        const callArgs2 = vi.mocked(NextResponse.json).mock.calls[0];
         expect(callArgs2[0]).toEqual(
             expect.objectContaining({ message: "Invalid challenge type" })
         );
@@ -139,12 +139,12 @@ describe("POST /api/challenges/create", function() {
 
     it("creates SOLO challenge", async function() {
         chainWithSingle({ id: "s-1", mode: "SOLO", status: "COMPLETED" });
-        var route = await import("@/app/api/challenges/create/route");
+        const route = await import("@/app/api/challenges/create/route");
         await route.POST(req(
             { type: "solo", contentId: 1, category: "DEGEN", difficulty: "EASY", answer: "ans", xpChallenger: 100 },
             "tok"
         ));
-        var callArgs3 = vi.mocked(NextResponse.json).mock.calls[0];
+        const callArgs3 = vi.mocked(NextResponse.json).mock.calls[0];
         expect(callArgs3[0]).toEqual(
             expect.objectContaining({ success: true })
         );
@@ -172,9 +172,9 @@ describe("POST /api/challenges/complete", function() {
     });
 
     it("returns 400 missing fields", async function() {
-        var route = await import("@/app/api/challenges/complete/route");
+        const route = await import("@/app/api/challenges/complete/route");
         await route.POST(req({}, "tok"));
-        var callArgs4 = vi.mocked(NextResponse.json).mock.calls[0];
+        const callArgs4 = vi.mocked(NextResponse.json).mock.calls[0];
         expect(callArgs4[0]).toEqual(
             expect.objectContaining({ message: "Missing required fields" })
         );
@@ -182,9 +182,9 @@ describe("POST /api/challenges/complete", function() {
 
     it("completes challenge", async function() {
         chainWithSingle({ id: "t-1", status: "COMPLETED", target_wallet: MOCK_WALLET });
-        var route = await import("@/app/api/challenges/complete/route");
+        const route = await import("@/app/api/challenges/complete/route");
         await route.POST(req({ challengeId: "t-1", targetAnswer: "ans" }, "tok"));
-        var callArgs3 = vi.mocked(NextResponse.json).mock.calls[0];
+        const callArgs3 = vi.mocked(NextResponse.json).mock.calls[0];
         expect(callArgs3[0]).toEqual(
             expect.objectContaining({ success: true })
         );

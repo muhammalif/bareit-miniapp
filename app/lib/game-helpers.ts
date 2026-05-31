@@ -1,6 +1,5 @@
 import { DEEP_LINK_BASE, BASESCAN_TX_URL } from "@/app/lib/constants";
 import type { ChallengeSession } from "@/app/lib/types";
-import type { Challenge } from "@/app/lib/queries";
 
 // ─── Username ────────────────────────────────────────────────────────────
 
