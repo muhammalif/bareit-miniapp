@@ -9,9 +9,6 @@
       "develop": true
     }
   },
-  "preview": {
-    "enabled": true
-  },
   "crons": [
     {
       "path": "/api/cron/expire-challenges",
