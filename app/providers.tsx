@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useState } from "react";
 import { base, baseSepolia } from "wagmi/chains";
 import { http } from "wagmi";
 import { createConfig, WagmiProvider } from "@privy-io/wagmi";
@@ -44,15 +44,17 @@ const getWalletListByMode = (mode: PrivyWalletMode) => {
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
-  const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "0000000000000000000000000";
+  const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
   const walletMode = getPrivyWalletMode();
   const walletList = getWalletListByMode(walletMode);
 
-  useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_PRIVY_APP_ID) {
-      console.warn("NEXT_PUBLIC_PRIVY_APP_ID missing. Privy auth will not work.");
-    }
-  }, []);
+  if (!privyAppId) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <WagmiProvider config={config}>{children}</WagmiProvider>
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <PrivyProvider
