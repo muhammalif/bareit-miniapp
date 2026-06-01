@@ -12,7 +12,7 @@
   "crons": [
     {
       "path": "/api/cron/expire-challenges",
-      "schedule": "*/30 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }
