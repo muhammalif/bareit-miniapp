@@ -46,7 +46,7 @@ export async function ensureProfileExists(
     const normalizedWallet = walletAddress.toLowerCase();
 
     // RPC bypasses RLS for first-time users
-    const { error } = await supabase.rpc('ensure_user_profile', {
+    const { error } = await supabase().rpc('ensure_user_profile', {
         p_wallet_address: normalizedWallet,
         p_username: username,
         p_display_name: displayName || null,
@@ -58,7 +58,7 @@ export async function ensureProfileExists(
     console.error("ensure_user_profile RPC failed:", error.message, error.code);
 
     // Fallback: direct upsert
-    const { error: upsertError } = await supabase
+    const { error: upsertError } = await supabase()
         .from('profiles')
         .upsert({
             wallet_address: normalizedWallet,
@@ -84,7 +84,7 @@ export async function fetchRandomChallenge(
     category: ChallengeCategory,
     challengeType?: ChallengeType
 ): Promise<Challenge | null> {
-    let query = supabase
+    let query = supabase()
         .from('content_library')
         .select('id, type, category, mode, difficulty, content, requirement')
         .or(`mode.eq.${mode},mode.eq.BOTH`)
@@ -113,7 +113,7 @@ export async function fetchRandomChallenge(
 }
 
 export async function fetchChallengeContentById(contentId: number): Promise<Challenge | null> {
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('content_library')
         .select('id, type, category, mode, difficulty, content, requirement')
         .eq('id', contentId)
@@ -131,7 +131,7 @@ export async function fetchChallengeContentById(contentId: number): Promise<Chal
 export async function fetchUserProfile(
     walletAddress: string
 ): Promise<{ total_xp: number; streak_count: number; display_name?: string; username?: string; pfp_url?: string } | null> {
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('profiles')
         .select('total_xp, streak_count, display_name, username, pfp_url')
         .eq('wallet_address', walletAddress.toLowerCase())
@@ -158,7 +158,7 @@ export async function fetchLeaderboard(limit = 20): Promise<{
     total_xp: number;
     pfp_url?: string;
 }[]> {
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('profiles')
         .select('wallet_address, username, display_name, total_xp, pfp_url')
         .order('total_xp', { ascending: false })
@@ -323,7 +323,7 @@ export async function createDareChainEntry(
 }
 
 export async function fetchChallenge(challengeId: string): Promise<ChallengeSession | null> {
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('challenges')
         .select('*')
         .eq('id', challengeId)
@@ -367,7 +367,7 @@ export async function completeTruthChallenge(
 }
 
 export async function fetchChainByRoot(rootId: string): Promise<ChallengeSession[]> {
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('challenges')
         .select('*')
         .eq('chain_root_id', rootId)
@@ -398,7 +398,7 @@ export async function fetchUserChallengeHistory(
 ): Promise<ChallengeHistoryEntry[]> {
     const addr = walletAddress.toLowerCase();
 
-    const { data, error } = await supabase
+    const { data, error } = await supabase()
         .from('challenges')
         .select(`
             *,
