@@ -1,8 +1,8 @@
 "use client";
 import { ReactNode, useState } from "react";
 import { base, baseSepolia } from "wagmi/chains";
-import { http } from "wagmi";
-import { createConfig, WagmiProvider } from "@privy-io/wagmi";
+import { http, createConfig as createWagmiConfig, WagmiProvider } from "wagmi";
+import { createConfig, WagmiProvider as PrivyWagmiProvider } from "@privy-io/wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PrivyProvider, dataSuffix as privyDataSuffixPlugin } from "@privy-io/react-auth";
 import { Attribution } from "ox/erc8021";
@@ -42,6 +42,14 @@ const getWalletListByMode = (mode: PrivyWalletMode) => {
   return ["detected_ethereum_wallets", "wallet_connect_qr"] as const;
 };
 
+const wagmiConfig = createWagmiConfig({
+  chains: defaultChains,
+  transports: {
+    [baseSepolia.id]: http(),
+    [base.id]: http(),
+  },
+});
+
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());
   const privyAppId = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
@@ -51,7 +59,7 @@ export function Providers({ children }: { children: ReactNode }) {
   if (!privyAppId) {
     return (
       <QueryClientProvider client={queryClient}>
-        <WagmiProvider config={config}>{children}</WagmiProvider>
+        <WagmiProvider config={wagmiConfig}>{children}</WagmiProvider>
       </QueryClientProvider>
     );
   }
@@ -73,7 +81,7 @@ export function Providers({ children }: { children: ReactNode }) {
       }}
     >
       <QueryClientProvider client={queryClient}>
-        <WagmiProvider config={config}>{children}</WagmiProvider>
+        <PrivyWagmiProvider config={config}>{children}</PrivyWagmiProvider>
       </QueryClientProvider>
     </PrivyProvider>
   );
